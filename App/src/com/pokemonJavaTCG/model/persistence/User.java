@@ -24,8 +24,11 @@ public class User {
     }
 
     // crea un User desde una linea
-    public static User fromCsvLine(String line) {
+    public static User fromCsvLine(String line) throws CorruptFileException {
         String[] parts = line.split(";");
+        if (parts.length != 2) {
+            throw new CorruptFileException("Linea invalida: " + line);
+        }
         return new User(parts[0], parts[1]);
     }
 }
