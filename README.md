@@ -62,6 +62,64 @@ En el menú principal puedes pulsar las tres Poké Balls para revelar a Bulbasau
 
 El botón **Tutorial** inicia una partida de práctica para dos jugadores en el mismo equipo. Ambos eligen sus nombres y mazos, y reciben explicaciones durante la preparación y al usar las acciones del juego. La partida continúa hasta que haya un ganador; **Partida Rapida** inicia una partida sin esos diálogos.
 
+## Guardar y cargar
+
+- **Partida:** en la interfaz gráfica usa el botón **Guardar partida** (barra inferior del tablero); en consola, la opción **8. Guardar partida** del menú de acciones. Para retomarla, elige **Cargar partida** en el menú principal (o **2. Cargar partida guardada** en consola). La partida vuelve en el mismo turno, con el mismo campo, manos, mazos, energías y puntos.
+- **Mazos:** cada vez que empieza una partida se guarda el mazo de cada jugador con su nombre. En la siguiente partida, al elegir **Mazo guardado** (opción 5 en consola) se usa otra vez ese mismo mazo.
+- Los archivos se crean en la carpeta `data/`, dentro de la carpeta desde donde se ejecuta el juego. Esa carpeta está en `.gitignore`; en `ejemplos/` hay un archivo de cada tipo para ver el formato.
+
+## Formato de los archivos
+
+Son archivos de texto plano. Los campos se separan con `;` y las listas de cartas con `,`. Las cartas se guardan por su nombre y al cargar se vuelven a crear con los catálogos.
+
+### `data/mazos.csv`
+
+Una línea por jugador:
+
+```
+nombre;carta1,carta2,...,carta20;tipoDeEnergía
+```
+
+Ejemplo (recortado):
+
+```
+Ash;Moltres ex,Poke Ball,Pocion,Arcanine,...,Charizard;Fuego
+```
+
+- `tipoDeEnergía` es el tipo de la zona de energía del mazo (`Fuego`, `Agua`, `Eléctrico` o `Psíquico`).
+- Si el jugador vuelve a jugar, su línea se reemplaza (no se duplica).
+- Al cargar se valida el mazo: 20 cartas, máximo 2 copias por nombre y al menos 6 Pokémon básicos.
+
+### `data/partida.txt`
+
+Cada línea empieza con una etiqueta. Las líneas de jugador llevan después el número del jugador (`1` o `2`).
+
+| Etiqueta | Formato | Qué guarda |
+|---|---|---|
+| `TURN` | `TURN;número` | Número de turno |
+| `CURRENT` | `CURRENT;1` o `CURRENT;2` | Jugador que tiene el turno |
+| `POINTS` | `POINTS;puntosJ1;puntosJ2` | Puntos de premio |
+| `NAME` | `NAME;n;nombre` | Nombre del jugador |
+| `DECKTYPE` | `DECKTYPE;n;tipo` | Tipo de mazo (para la energía de la zona) |
+| `ENERGY` | `ENERGY;n;cantidad` | Energía de la zona disponible este turno |
+| `FLAGS` | `FLAGS;n;yaAtacó;yaJugóSoporte` | Acciones ya usadas en el turno (`true`/`false`) |
+| `HAND` | `HAND;n;carta,carta,...` | Mano (puede quedar vacía) |
+| `DECK` | `DECK;n;carta,carta,...` | Mazo en orden; la primera es la que se roba |
+| `ACTIVE` | `ACTIVE;n;nombre;vida;energía` | Pokémon activo con su vida actual y energía adjunta |
+| `BENCH` | `BENCH;n;nombre;vida;energía` | Un Pokémon de la banca por línea |
+
+Ejemplo completo en [`ejemplos/partida.txt`](ejemplos/partida.txt).
+
+## Excepciones propias
+
+| Excepción | Dónde se lanza | Cuándo |
+|---|---|---|
+| `CorruptFileException` | `GameRepository`, `DeckRepository`, `User` | El archivo no se puede leer o una línea está mal formada (faltan campos, un número no es número, carta desconocida, vida inválida). |
+| `SaveGameNotFoundException` | `GameRepository.loadGame` | Se intenta cargar y no existe `data/partida.txt`. |
+| `InvalidDeckException` | `DeckFactory.createDeckFromNames` | El mazo guardado no existe o no cumple las reglas (20 cartas, máx. 2 copias, 6 básicos). |
+
+El modelo lanza las excepciones, `GameController` las atrapa y la vista (consola o ventana) le muestra al usuario el mensaje. El juego no se cierra por un archivo inexistente o dañado.
+
 ## Cómo se juega
 
 ### Objetivo

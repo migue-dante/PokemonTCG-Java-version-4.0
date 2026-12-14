@@ -3,6 +3,7 @@ package com.pokemonJavaTCG.model.battlesystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.ObjectCatalog;
@@ -159,6 +160,27 @@ public final class DeckFactory {
         cardNames.add("Turbo Velocidad");
         cardNames.add("Investigacion del Profesor");
         return createRandomDeck(cardNames);
+    }
+
+    // mazo desde nombres guardados
+    public static Deck createDeckFromNames(List<String> cardNames) throws InvalidDeckException {
+        if (cardNames == null || cardNames.isEmpty()) {
+            throw new InvalidDeckException("No hay un mazo guardado");
+        }
+        ArrayList<AbstractCard> cards = new ArrayList<>();
+        for (String cardName : cardNames) {
+            AbstractCard card = createCardByName(cardName.trim());
+            if (card == null) {
+                throw new InvalidDeckException("Carta desconocida: " + cardName);
+            }
+            cards.add(card);
+        }
+        Deck deck = new Deck(cards);
+        if (!deck.validateDeck()) {
+            throw new InvalidDeckException("El mazo debe tener 20 cartas, maximo 2 copias y 6 basicos");
+        }
+        deck.shuffle();
+        return deck;
     }
 
     private static AbstractCard createCardByName(String cardName) {

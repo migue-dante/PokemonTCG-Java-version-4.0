@@ -36,12 +36,16 @@ public class ConsoleView implements GameView {
         while (running) {
             showMainMenu();
             System.out.println("Selecciona una opcion:");
-            int choice = readChoice(0, 1);
+            int choice = readChoice(0, 2);
 
             if (!running || choice == 0) {
                 running = false;
             } else {
-                startQuickMatch();
+                if (choice == 1) {
+                    startQuickMatch();
+                } else {
+                    loadSavedMatch();
+                }
                 if (running) {
                     pauseAndClear("Presiona ENTER para volver al menu principal.");
                 }
@@ -53,6 +57,7 @@ public class ConsoleView implements GameView {
     private void showMainMenu() {
         System.out.println("       POKEMON TCG POCKET Java Version");
         System.out.println("1. Iniciar partida rapida");
+        System.out.println("2. Cargar partida guardada");
         System.out.println("0. Salir");
         System.out.println("-----------------------------------");
     }
@@ -98,12 +103,22 @@ public class ConsoleView implements GameView {
 
         // Todo pasa por el controlador
         matchOver = false;
-        controller.startMatch(firstName, firstDeck, secondName, secondDeck);
+        if (!controller.startMatch(firstName, firstDeck, secondName, secondDeck)) {
+            return;
+        }
         if (!running) {
             return;
         }
         controller.setupField();
         playMatch();
+    }
+
+    // Retomar partida
+    private void loadSavedMatch() {
+        matchOver = false;
+        if (controller.loadGame()) {
+            playMatch();
+        }
     }
 
     private String chooseThemeDeck(String playerName) {
@@ -112,10 +127,13 @@ public class ConsoleView implements GameView {
         System.out.println("2. Mazo de agua");
         System.out.println("3. Mazo electrico");
         System.out.println("4. Mazo psiquico");
-        System.out.print("Escoje tu opcion: (1-4)");
+        System.out.println("5. Mi mazo guardado");
+        System.out.print("Escoje tu opcion: (1-5)");
 
-        int choice = readChoice(1, 4);
+        int choice = readChoice(1, 5);
         switch (choice) {
+            case 5:
+                return GameController.SAVED_DECK;
             case 2:
                 return "Agua";
             case 3:
@@ -132,7 +150,7 @@ public class ConsoleView implements GameView {
         while (running && !matchOver) {
             showTurnMenu();
             System.out.println("Elige una accion:");
-            int action = readChoice(1, 7);
+            int action = readChoice(1, 8);
             if (!running) {
                 return;
             }
@@ -150,6 +168,7 @@ public class ConsoleView implements GameView {
         System.out.println("5. Atacar");
         System.out.println("6. Evolucionar Pokemon");
         System.out.println("7. Pasar turno");
+        System.out.println("8. Guardar partida");
         System.out.println("-----------------------------------");
     }
 
@@ -175,6 +194,9 @@ public class ConsoleView implements GameView {
                 break;
             case 7:
                 controller.endTurn();
+                break;
+            case 8:
+                controller.saveGame();
                 break;
             default:
                 System.out.println("La opcion de accion no es valida.");
@@ -330,6 +352,13 @@ public class ConsoleView implements GameView {
         matchOver = true;
         System.out.println("\n" + reason);
         System.out.println("¡Felicidades " + winnerName + ", ganas el duelo!");
+    }
+
+    @Override
+    public void showLoadedGame(Game game) {
+        this.game = game;
+        matchOver = false;
+        System.out.println("Partida cargada desde el archivo.");
     }
 
 //Campo de juego y mano

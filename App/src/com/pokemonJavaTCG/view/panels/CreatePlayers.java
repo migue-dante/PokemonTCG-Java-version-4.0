@@ -1,5 +1,6 @@
 package com.pokemonJavaTCG.view.panels;
 
+import com.pokemonJavaTCG.controller.GameController;
 import com.pokemonJavaTCG.util.ResourceManager;
 import com.pokemonJavaTCG.util.ValidationUtil;
 import com.pokemonJavaTCG.view.GuiView;
@@ -70,7 +71,8 @@ public class CreatePlayers extends JPanel {
         this.redPanelbottom.setLayout(null);
         this.redPanelbottom.setBounds(0, 390, 700, 110);
         this.add(this.redPanelbottom);
-        String[] opcionesDeck = new String[]{"Escoje tu Deck...", "Fuego", "Agua", "Eléctrico", "Psíquico"};
+        String[] opcionesDeck = new String[]{"Escoje tu Deck...", "Fuego", "Agua", "Eléctrico", "Psíquico",
+                GameController.SAVED_DECK};
         this.cmbDeck = new JComboBox<>(opcionesDeck);
         this.cmbDeck.setFont(new Font("SansSerif", 1, 18));
         this.cmbDeck.setBackground(Color.WHITE);
