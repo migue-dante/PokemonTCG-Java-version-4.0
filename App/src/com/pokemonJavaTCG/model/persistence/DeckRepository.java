@@ -19,7 +19,7 @@ public class DeckRepository {
     }
 
     // lee todas las lineas
-    private List<String> readLines() {
+    private List<String> readLines() throws CorruptFileException {
         List<String> lines = new ArrayList<>();
         File file = new File(filePath);
         if (!file.exists()) {
@@ -33,36 +33,52 @@ public class DeckRepository {
                 }
             }
         } catch (IOException e) {
-            System.out.println("Error leyendo mazos: " + e.getMessage());
+            throw new CorruptFileException("No se pudo leer: " + e.getMessage());
         }
         return lines;
     }
 
-    // cartas del usuario
-    public List<String> loadCards(String username) {
+    // linea del usuario
+    private String[] findLine(String username) throws CorruptFileException {
         for (String line : readLines()) {
-            String[] parts = line.split(";");
+            String[] parts = line.split(";", -1);
+            if (parts.length != 3) {
+                throw new CorruptFileException("Linea de mazo invalida: " + line);
+            }
             if (parts[0].equals(username)) {
-                return Arrays.asList(parts[1].split(","));
+                return parts;
             }
         }
-        return new ArrayList<>();
+        return null;
     }
 
-    // energias del usuario
-    public List<String> loadEnergies(String username) {
-        for (String line : readLines()) {
-            String[] parts = line.split(";");
-            if (parts[0].equals(username)) {
-                return Arrays.asList(parts[2].split(","));
-            }
+    // tiene mazo guardado?
+    public boolean hasDeck(String username) throws CorruptFileException {
+        return findLine(username) != null;
+    }
+
+    // cartas del usuario
+    public List<String> loadCards(String username) throws CorruptFileException {
+        String[] parts = findLine(username);
+        if (parts == null || parts[1].isEmpty()) {
+            return new ArrayList<>();
         }
-        return new ArrayList<>();
+        return Arrays.asList(parts[1].split(","));
+    }
+
+    // tipo de energia del mazo
+    public String loadEnergy(String username) throws CorruptFileException {
+        String[] parts = findLine(username);
+        if (parts == null) {
+            return null;
+        }
+        return parts[2];
     }
 
     // guarda o reemplaza mazo
-    public boolean saveDeck(String username, List<String> cards, List<String> energies) {
-        String newLine = username + ";" + String.join(",", cards) + ";" + String.join(",", energies);
+    public void saveDeck(String username, List<String> cards, String energy)
+            throws IOException, CorruptFileException {
+        String newLine = username + ";" + String.join(",", cards) + ";" + energy;
         List<String> lines = readLines();
         boolean replaced = false;
         for (int i = 0; i < lines.size(); i++) {
@@ -74,15 +90,15 @@ public class DeckRepository {
         if (!replaced) {
             lines.add(newLine);
         }
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+        File file = new File(filePath);
+        if (file.getParentFile() != null) {
+            file.getParentFile().mkdirs();
+        }
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
             for (String line : lines) {
                 writer.write(line);
                 writer.newLine();
             }
-            return true;
-        } catch (IOException e) {
-            System.out.println("Error guardando mazo: " + e.getMessage());
-            return false;
         }
     }
 }

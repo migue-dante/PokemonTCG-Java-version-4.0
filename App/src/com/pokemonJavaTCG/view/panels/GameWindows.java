@@ -76,6 +76,7 @@ public class GameWindows extends JPanel implements Rescalable {
     private JButton attackButton;
     private JButton retreatButton;
     private JButton endTurnButton;
+    private JButton saveButton;
     private JLabel fieldEnergyIconLabel;
 
     // Estado de la partida
@@ -127,6 +128,9 @@ public class GameWindows extends JPanel implements Rescalable {
         if (game == null || game.getCurrentPlayer() == null) {
             return;
         }
+        // tipo real del mazo
+        playerOneDeck = game.getPlayerOne().getDeckType();
+        playerTwoDeck = game.getPlayerTwo().getDeckType();
         loadPlayerField(1, game.getPlayerOne(), playerOneDeck, playerOneField);
         loadPlayerField(2, game.getPlayerTwo(), playerTwoDeck, playerTwoField);
         pendingBenchSlot = -1;
@@ -278,6 +282,10 @@ public class GameWindows extends JPanel implements Rescalable {
         endTurnButton = createBlueButton("Pasar turno", 15);
         endTurnButton.setBounds(660, 6, 130, 44);
         bottomRedBar.add(endTurnButton);
+
+        saveButton = createBlueButton("Guardar partida", 13);
+        saveButton.setBounds(300, 10, 140, 36);
+        bottomRedBar.add(saveButton);
 
         // Marcadores y turno
         RoundedPanel turnPanel = new RoundedPanel(20, BLUE_COLOR);
@@ -440,6 +448,15 @@ public class GameWindows extends JPanel implements Rescalable {
                         + "solo puedes atacar una vez por turno y quien inicia no ataca en su primer turno.");
                 clearSelection();
                 controller.attack();
+            }
+        });
+
+        saveButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (game == null || gameFinished) return;
+                clearSelection();
+                controller.saveGame();
             }
         });
 
@@ -634,6 +651,7 @@ public class GameWindows extends JPanel implements Rescalable {
         retreatButton.setEnabled(false);
         attackButton.setEnabled(false);
         endTurnButton.setEnabled(false);
+        saveButton.setEnabled(false);
         BackgroundMusic.stop();
 
         addLog("Fin de la partida. " + reason);

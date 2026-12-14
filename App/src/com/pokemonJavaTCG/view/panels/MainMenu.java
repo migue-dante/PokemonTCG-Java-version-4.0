@@ -21,6 +21,7 @@ public class MainMenu extends JPanel {
     private JLabel logoLabel;
     private JButton btnQuickMatch;
     private JButton btnTutorial;
+    private JButton btnLoad;
     private JButton btnExit;
     private GuiView view;
 
@@ -44,15 +45,19 @@ public class MainMenu extends JPanel {
         this.add(this.logoLabel);
         this.setComponentZOrder(this.logoLabel, 0);
         this.btnQuickMatch = new JButton("Partida Rapida");
-        this.btnQuickMatch.setBounds(300, 260, 200, 40);
+        this.btnQuickMatch.setBounds(300, 240, 200, 40);
         this.add(this.btnQuickMatch);
         this.setComponentZOrder(this.btnQuickMatch, 0);
         this.btnTutorial = new JButton("Tutorial");
-        this.btnTutorial.setBounds(300, 320, 200, 40);
+        this.btnTutorial.setBounds(300, 290, 200, 40);
         this.add(this.btnTutorial);
         this.setComponentZOrder(this.btnTutorial, 0);
+        this.btnLoad = new JButton("Cargar partida");
+        this.btnLoad.setBounds(300, 340, 200, 40);
+        this.add(this.btnLoad);
+        this.setComponentZOrder(this.btnLoad, 0);
         this.btnExit = new JButton("Salir al escritorio");
-        this.btnExit.setBounds(300, 380, 200, 40);
+        this.btnExit.setBounds(300, 390, 200, 40);
         this.add(this.btnExit);
         this.setComponentZOrder(this.btnExit, 0);
         List<StarterPokeball> starters = new ArrayList<>();
@@ -77,6 +82,12 @@ public class MainMenu extends JPanel {
         this.btnQuickMatch.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 view.startPlayerSetup(false);
+            }
+        });
+        this.btnLoad.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                view.loadSavedGame();
             }
         });
         this.btnTutorial.addActionListener(new ActionListener() {

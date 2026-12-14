@@ -32,4 +32,7 @@ public interface GameView {
     void showTurnChange(String playerName);
 
     void announceWinner(String winnerName, String reason);
+
+    // Partida cargada de archivo
+    void showLoadedGame(Game game);
 }

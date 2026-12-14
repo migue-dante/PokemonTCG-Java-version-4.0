@@ -4,17 +4,30 @@ import com.pokemonJavaTCG.model.battlesystem.Deck;
 import com.pokemonJavaTCG.model.battlesystem.DeckFactory;
 import com.pokemonJavaTCG.model.battlesystem.Game;
 import com.pokemonJavaTCG.model.battlesystem.Hand;
+import com.pokemonJavaTCG.model.battlesystem.InvalidDeckException;
 import com.pokemonJavaTCG.model.battlesystem.Player;
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.Attack;
 import com.pokemonJavaTCG.model.cards.PokemonCard;
 import com.pokemonJavaTCG.model.cards.Type;
+import com.pokemonJavaTCG.model.persistence.CorruptFileException;
+import com.pokemonJavaTCG.model.persistence.DeckRepository;
+import com.pokemonJavaTCG.model.persistence.GameRepository;
+import com.pokemonJavaTCG.model.persistence.SaveGameNotFoundException;
 import com.pokemonJavaTCG.view.GameView;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 public class GameController {
 
+    public static final String SAVED_DECK = "Mazo guardado";
+    private static final String GAME_FILE = "data/partida.txt";
+    private static final String DECKS_FILE = "data/mazos.csv";
+
     private final GameView view;
+    private final GameRepository gameRepository = new GameRepository(GAME_FILE);
+    private final DeckRepository deckRepository = new DeckRepository(DECKS_FILE);
     private Game game;
 
     public GameController(GameView view) {
@@ -26,14 +39,59 @@ public class GameController {
     }
 
     // Crear partida
-    public void startMatch(String playerOneName, String playerOneDeck, String playerTwoName, String playerTwoDeck) {
-        Player playerOne = createPlayer(playerOneName, playerOneDeck);
-        Player playerTwo = createPlayer(playerTwoName, playerTwoDeck);
+    public boolean startMatch(String playerOneName, String playerOneDeck, String playerTwoName, String playerTwoDeck) {
+        Player playerOne;
+        Player playerTwo;
+        try {
+            playerOne = createPlayer(playerOneName, playerOneDeck);
+            playerTwo = createPlayer(playerTwoName, playerTwoDeck);
+        } catch (InvalidDeckException e) {
+            view.showError("Mazo invalido: " + e.getMessage());
+            return false;
+        } catch (CorruptFileException e) {
+            view.showError("El archivo de mazos esta dañado: " + e.getMessage());
+            return false;
+        }
+        saveDeck(playerOne);
+        saveDeck(playerTwo);
         game = new Game(playerOne, playerTwo);
 
         Player starter = game.flipCoinToStart();
         game.setCurrentPlayer(starter);
         view.showCoinResult(starter.getName());
+        return true;
+    }
+
+    // Guardar partida
+    public void saveGame() {
+        if (!isPlaying()) {
+            view.showError("No hay una partida en curso para guardar.");
+            return;
+        }
+        try {
+            gameRepository.saveGame(game);
+            view.showMessage("Partida guardada en " + GAME_FILE + ".");
+        } catch (IOException e) {
+            view.showError("No se pudo guardar la partida: " + e.getMessage());
+        }
+    }
+
+    // Cargar partida
+    public boolean loadGame() {
+        try {
+            game = gameRepository.loadGame();
+        } catch (SaveGameNotFoundException e) {
+            view.showError("No hay ninguna partida guardada todavia.");
+            return false;
+        } catch (CorruptFileException e) {
+            view.showError("La partida guardada esta dañada: " + e.getMessage());
+            return false;
+        }
+        view.showLoadedGame(game);
+        view.showEvent("Partida cargada. Turno " + game.getTurnNumber() + ": juega "
+                + game.getCurrentPlayer().getName() + ".");
+        view.showState(game);
+        return true;
     }
 
     // Manos y campo inicial
@@ -327,8 +385,34 @@ public class GameController {
         return game != null && game.getCurrentPlayer() != null && !game.isFinished();
     }
 
-    private Player createPlayer(String name, String deckName) {
-        return new Player(name, createDeck(deckName), new Hand(), new ArrayList<>(), null, (byte) 0, (byte) 0);
+    private Player createPlayer(String name, String deckName) throws InvalidDeckException, CorruptFileException {
+        Deck deck;
+        String deckType = deckName;
+        if (SAVED_DECK.equals(deckName)) {
+            deck = DeckFactory.createDeckFromNames(deckRepository.loadCards(name));
+            deckType = deckRepository.loadEnergy(name);
+        } else {
+            deck = createDeck(deckName);
+        }
+        if (deck == null) {
+            throw new InvalidDeckException("No se pudo armar el mazo " + deckName);
+        }
+        Player player = new Player(name, deck, new Hand(), new ArrayList<>(), null, (byte) 0, (byte) 0);
+        player.setDeckType(deckType);
+        return player;
+    }
+
+    // Guardar mazo del jugador
+    private void saveDeck(Player player) {
+        List<String> names = new ArrayList<>();
+        for (AbstractCard card : player.getDeck().getCards()) {
+            names.add(card.getName());
+        }
+        try {
+            deckRepository.saveDeck(player.getName(), names, player.getDeckType());
+        } catch (IOException | CorruptFileException e) {
+            view.showError("No se pudo guardar el mazo de " + player.getName() + ": " + e.getMessage());
+        }
     }
 
     private Deck createDeck(String deckName) {

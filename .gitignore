@@ -5,3 +5,6 @@ bin/
 
 *.bkp
 .$*
+
+# archivos de guardado reales
+data/
