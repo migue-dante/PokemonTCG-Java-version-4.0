@@ -64,7 +64,14 @@ public class GuiView implements GameView {
         this.playerOneDeck = playerOneDeck;
         this.playerTwoName = playerTwoName;
         this.playerTwoDeck = playerTwoDeck;
-        controller.startMatch(playerOneName, playerOneDeck, playerTwoName, playerTwoDeck);
+        if (!controller.startMatch(playerOneName, playerOneDeck, playerTwoName, playerTwoDeck)) {
+            showPlayerSetup();
+        }
+    }
+
+    // Boton cargar partida
+    public void loadSavedGame() {
+        controller.loadGame();
     }
 
     // Abrir tablero
@@ -77,9 +84,15 @@ public class GuiView implements GameView {
     }
 
     private void startNewMatch() {
-        JPanel container = principalWindows.getContentPanel();
-        container.remove(board);
+        principalWindows.getContentPanel().remove(board);
         board = null;
+        showPlayerSetup();
+        BackgroundMusic.playIntro();
+    }
+
+    // Volver a elegir jugadores
+    private void showPlayerSetup() {
+        JPanel container = principalWindows.getContentPanel();
         for (Component component : container.getComponents()) {
             if (component instanceof CreatePlayers || component instanceof CoinFlipPanel) {
                 container.remove(component);
@@ -89,7 +102,6 @@ public class GuiView implements GameView {
         ((CardLayout) container.getLayout()).show(container, "PLAYER1");
         container.revalidate();
         container.repaint();
-        BackgroundMusic.playIntro();
     }
 
     private BattleDialogs dialogs() {
@@ -162,6 +174,22 @@ public class GuiView implements GameView {
     @Override
     public void showTurnChange(String playerName) {
         board.showTurnTransition(playerName);
+    }
+
+    @Override
+    public void showLoadedGame(Game game) {
+        tutorial = false;
+        playerOneName = game.getPlayerOne().getName();
+        playerOneDeck = game.getPlayerOne().getDeckType();
+        playerTwoName = game.getPlayerTwo().getName();
+        playerTwoDeck = game.getPlayerTwo().getDeckType();
+        JPanel container = principalWindows.getContentPanel();
+        if (board != null) {
+            container.remove(board);
+        }
+        board = new GameWindows(controller, playerOneName, playerOneDeck, playerTwoName, playerTwoDeck, false);
+        container.add(board, "GAME_BOARD");
+        ((CardLayout) container.getLayout()).show(container, "GAME_BOARD");
     }
 
     @Override

@@ -28,10 +28,7 @@ public class GameRepository {
     }
 
     // guarda la partida
-    public boolean saveGame(Game game) {
-        if (game == null || game.isFinished()) {
-            return false;
-        }
+    public void saveGame(Game game) throws IOException {
         Player one = game.getPlayerOne();
         Player two = game.getPlayerTwo();
 
@@ -46,21 +43,22 @@ public class GameRepository {
         addPlayerLines(lines, one, 1);
         addPlayerLines(lines, two, 2);
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath, false))) {
+        File file = new File(filePath);
+        if (file.getParentFile() != null) {
+            file.getParentFile().mkdirs();
+        }
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file, false))) {
             for (String line : lines) {
                 writer.write(line);
                 writer.newLine();
             }
-            return true;
-        } catch (IOException e) {
-            System.out.println("Error guardando partida: " + e.getMessage());
-            return false;
         }
     }
 
     // lineas de un jugador
     private void addPlayerLines(List<String> lines, Player player, int number) {
         lines.add("NAME;" + number + ";" + player.getName());
+        lines.add("DECKTYPE;" + number + ";" + player.getDeckType());
         lines.add("ENERGY;" + number + ";" + player.getAvailableEnergy());
         lines.add("FLAGS;" + number + ";" + player.hasAttacked() + ";" + player.hasPlayedTrainer());
         lines.add("HAND;" + number + ";" + joinNames(player.getHand().getCards()));
@@ -172,6 +170,7 @@ public class GameRepository {
     // arma un jugador
     private Player buildPlayer(List<String[]> rows, String number) throws CorruptFileException {
         String name = null;
+        String deckType = null;
         byte energy = 0;
         boolean attacked = false;
         boolean playedTrainer = false;
@@ -187,6 +186,9 @@ public class GameRepository {
             switch (parts[0]) {
                 case "NAME":
                     name = parts[2];
+                    break;
+                case "DECKTYPE":
+                    deckType = parts[2];
                     break;
                 case "ENERGY":
                     energy = (byte) parseNumber(parts[2]);
@@ -215,10 +217,14 @@ public class GameRepository {
         if (name == null) {
             throw new CorruptFileException("Falta el jugador " + number);
         }
+        if (active == null) {
+            throw new CorruptFileException("Jugador " + number + " sin pokemon activo");
+        }
 
         Player player = new Player(name, new Deck(deck), new Hand(hand), bench, active, (byte) 0, energy);
         player.setHasAttacked(attacked);
         player.setHasPlayedTrainer(playedTrainer);
+        player.setDeckType(deckType);
         return player;
     }
 

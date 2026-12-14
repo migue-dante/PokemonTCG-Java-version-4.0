@@ -26,6 +26,7 @@ public class Player {
     private byte turnsStarted;
     // Dos copias con el mismo nombre pueden haber entrado en turnos distintos.
     private final Set<PokemonCard> pokemonEligibleToEvolve;
+    private String deckType;
 
     public Player(String name, Deck deck, Hand hand, ArrayList<PokemonCard> bank, PokemonCard activePokemon,
             byte prizePoints, byte availableEnergy) {
@@ -49,6 +50,14 @@ public class Player {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getDeckType() {
+        return deckType;
+    }
+
+    public void setDeckType(String deckType) {
+        this.deckType = deckType;
     }
 
     public Deck getDeck() {
