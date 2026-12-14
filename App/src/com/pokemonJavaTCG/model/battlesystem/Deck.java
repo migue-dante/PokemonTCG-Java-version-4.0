@@ -3,6 +3,8 @@ package com.pokemonJavaTCG.model.battlesystem;
 //funciones de java
 import java.util.ArrayList; //listas
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 //importes de clases
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.PokemonCard;
@@ -80,42 +82,25 @@ public class Deck {
             return false;
         }
 
-        byte pokemonCount = 0;
+        Map<String, Integer> copiesByName = new HashMap<>();
+        int basicPokemonCount = 0;
 
-        for (int i = 0; i < cardsDeck.size(); i++) {
-            AbstractCard card = cardsDeck.get(i);
+        for (AbstractCard card : cardsDeck) {
             if (card == null) {
                 return false;
             }
 
-            if (card instanceof PokemonCard) {
-                PokemonCard pokemon = (PokemonCard) card;
-                if (pokemon.isBasicPokemon()) {
-                    pokemonCount++;
-                }
+            int copies = copiesByName.merge(card.getName(), 1, Integer::sum);
+            if (copies > 2) {
+                return false;
             }
 
-            String cardName = card.getName();
-            byte count = 0;
-            for (int j = 0; j < cardsDeck.size(); j++) {
-                AbstractCard comparedCard = cardsDeck.get(j);
-                if (comparedCard == null) {
-                    return false;
-                }
-                if (cardName == null) {
-                    if (comparedCard.getName() == null) {
-                        count++;
-                    }
-                } else if (cardName.equals(comparedCard.getName())) {
-                    count++;
-                }
-            }
-            if (count > 2) {
-                return false; // Excede el maximo de 2 copias por carta
+            if (card instanceof PokemonCard pokemon && pokemon.isBasicPokemon()) {
+                basicPokemonCount++;
             }
         }
 
-        return pokemonCount >= 6;
+        return basicPokemonCount >= 6;
     }
 
    //mulligan
