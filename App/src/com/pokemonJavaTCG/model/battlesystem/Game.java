@@ -161,9 +161,14 @@ public class Game {
     public VictoryReason getVictoryReason() {
         return victoryReason;
     }
-
+    
     public short getTurnNumber() {
         return turnNumber;
+    }
+
+    // para cargar partida
+    public void setTurnNumber(short turnNumber) {
+        this.turnNumber = turnNumber;
     }
 
     public boolean isFinished() {

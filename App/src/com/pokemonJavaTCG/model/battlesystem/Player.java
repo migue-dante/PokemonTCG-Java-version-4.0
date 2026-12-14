@@ -102,6 +102,22 @@ public class Player {
         return hasAttacked;
     }
 
+    // setters para cargar partida
+    public void setHasAttacked(boolean hasAttacked) {
+        this.hasAttacked = hasAttacked;
+    }
+
+    public void setHasPlayedTrainer(boolean hasPlayedTrainer) {
+        this.hasPlayedTrainer = hasPlayedTrainer;
+    }
+
+    public void setCanAttackThisTurn(boolean canAttackThisTurn) {
+        this.canAttackThisTurn = canAttackThisTurn;
+    }
+
+    public void setTurnsStarted(byte turnsStarted) {
+        this.turnsStarted = turnsStarted;
+    }
     public boolean selectInitialActivePokemon(PokemonCard pokemon) {
         if (activePokemon != null || pokemon == null || !pokemon.isBasicPokemon()
                 || hand == null || !hand.getCards().contains(pokemon)) {
@@ -124,6 +140,11 @@ public class Player {
         hasPlayedTrainer = false;
         activeRetreatCostReduced = false;
 
+        refreshEligibleToEvolve();
+    }
+
+    // quienes pueden evolucionar
+    public void refreshEligibleToEvolve() {
         pokemonEligibleToEvolve.clear();
         if (turnsStarted > 1) {
             if (activePokemon != null) {
