@@ -1,6 +1,8 @@
 package com.pokemonJavaTCG.model.battlesystem;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.Attack;
 import com.pokemonJavaTCG.model.cards.Activable;
@@ -22,7 +24,8 @@ public class Player {
     private boolean hasPlayedTrainer;
     private boolean activeRetreatCostReduced;
     private byte turnsStarted;
-    private ArrayList<PokemonCard> pokemonEligibleToEvolve;
+    // Dos copias con el mismo nombre pueden haber entrado en turnos distintos.
+    private final Set<PokemonCard> pokemonEligibleToEvolve;
 
     public Player(String name, Deck deck, Hand hand, ArrayList<PokemonCard> bank, PokemonCard activePokemon,
             byte prizePoints, byte availableEnergy) {
@@ -37,7 +40,7 @@ public class Player {
         this.activePokemon = activePokemon;
         this.prizePoints = prizePoints;
         this.availableEnergy = availableEnergy;
-        this.pokemonEligibleToEvolve = new ArrayList<>();
+        this.pokemonEligibleToEvolve = new HashSet<>();
     }
 
     public String getName() {
