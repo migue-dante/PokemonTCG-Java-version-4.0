@@ -2,6 +2,8 @@ package com.pokemonJavaTCG.model.battlesystem;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.ObjectCatalog;
 import com.pokemonJavaTCG.model.cards.ObjectCard;
@@ -36,16 +38,15 @@ public final class DeckFactory {
         ArrayList<AbstractCard> firstCopies = new ArrayList<>();
         ArrayList<AbstractCard> secondCopies = new ArrayList<>();
         ArrayList<AbstractCard> basicCopies = new ArrayList<>();
-        ArrayList<String> processedNames = new ArrayList<>();
+        Set<String> processedNames = new HashSet<>();
 
         for (String cardName : availableCardNames) {
             if (cardName == null || cardName.trim().isEmpty()) {
                 return null;
             }
-            if (processedNames.contains(cardName)) {
+            if (!processedNames.add(cardName)) {
                 continue;
             }
-            processedNames.add(cardName);
 
             AbstractCard firstCopy = createCardByName(cardName);
             AbstractCard secondCopy = createCardByName(cardName);
