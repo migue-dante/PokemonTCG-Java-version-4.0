@@ -255,10 +255,9 @@ StringBuilder description = new StringBuilder();
 description.append(getName())
                 .append(" (").append(getStageName()).append(")")
                 .append(", ").append(healthPoints).append('/').append(maxHealthPoints).append(" PS");
-if (evolvesFrom != null) {
-description.append(", evoluciona de ").append(evolvesFrom);
+        if (evolvesFrom != null) {
+            description.append(", evoluciona de ").append(evolvesFrom);
         }
-description.append(')');
-return description.toString();
+        return description.toString();
     }
 }
