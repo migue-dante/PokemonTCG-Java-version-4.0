@@ -186,85 +186,72 @@ public class Player {
         return true;
     }
 
-    // Devuelve por qué no se puede poner la carta en la banca, o null si sí se puede
-    public String getPlaceOnBenchError(PokemonCard card) {
+    // Revisa si la carta puede ir a la banca
+    public void validatePlaceOnBench(PokemonCard card) throws InvalidActionException {
         if (card == null || hand == null || !hand.getCards().contains(card)) {
-            return "Esa carta no está en tu mano.";
+            throw new InvalidActionException("Esa carta no está en tu mano.");
         }
         if (!card.isBasicPokemon()) {
-            return card.getName() + " es una evolución: solo entra en juego evolucionando a un Pokémon.";
+            throw new InvalidActionException(card.getName()
+                    + " es una evolución: solo entra en juego evolucionando a un Pokémon.");
         }
         if (bank == null || bank.size() >= 2) {
-            return "Tu banca ya está llena (máximo 2 Pokémon).";
+            throw new InvalidActionException("Tu banca ya está llena (máximo 2 Pokémon).");
         }
-        return null;
     }
 
-    public boolean placeOnBench(PokemonCard card) {
-        if (getPlaceOnBenchError(card) != null) {
-            return false;
-        }
-
+    public void placeOnBench(PokemonCard card) throws InvalidActionException {
+        validatePlaceOnBench(card);
         hand.removeCard(card);
         bank.add(card);
-        return true;
     }
 
-    // Devuelve por qué no se puede adjuntar energía, o null si sí se puede
-    public String getAttachEnergyError(PokemonCard pokemon) {
+    // Revisa si puede adjuntar energía
+    public void validateAttachEnergy(PokemonCard pokemon) throws InvalidActionException {
         if (availableEnergy <= 0) {
-            return "Ya usaste la energía de la zona en este turno.";
+            throw new InvalidActionException("Ya usaste la energía de la zona en este turno.");
         }
         if (!isInPlay(pokemon)) {
-            return "Solo puedes adjuntar energía a tus Pokémon en juego.";
+            throw new InvalidActionException("Solo puedes adjuntar energía a tus Pokémon en juego.");
         }
-        return null;
     }
 
-    public boolean attachEnergy(PokemonCard pokemon) {
-        if (getAttachEnergyError(pokemon) != null) {
-            return false;
-        }
-
+    public void attachEnergy(PokemonCard pokemon) throws InvalidActionException {
+        validateAttachEnergy(pokemon);
         pokemon.setAttachedEnergy((byte) Math.min(Byte.MAX_VALUE, pokemon.getAttachedEnergy() + 1));
         availableEnergy--;
-        return true;
     }
 
-    public boolean retreatActive() {
-        if (bank == null || bank.isEmpty()) {
-            return false;
-        }
-        return retreatActive(bank.get(0));
-    }
-
-    // Devuelve por qué no se puede retirar el activo, o null si sí se puede
-    public String getRetreatError(PokemonCard replacement) {
+    // Revisa si el activo se puede retirar
+    public void validateCanRetreat() throws InvalidActionException {
         if (activePokemon == null) {
-            return "No tienes un Pokémon activo.";
+            throw new InvalidActionException("No tienes un Pokémon activo.");
         }
         if (bank == null || bank.isEmpty()) {
-            return "No tienes Pokémon en la banca para reemplazar a " + activePokemon.getName() + ".";
+            throw new InvalidActionException("No tienes Pokémon en la banca para reemplazar a "
+                    + activePokemon.getName() + ".");
         }
         if (hand == null) {
-            return "No tienes una mano disponible para recibir al Pokémon retirado.";
-        }
-        if (replacement == null || !bank.contains(replacement)) {
-            return "Elige uno de tus Pokémon de la banca.";
+            throw new InvalidActionException("No tienes una mano disponible para recibir al Pokémon retirado.");
         }
         byte retreatCost = getActiveRetreatCost();
         if (activePokemon.getAttachedEnergy() < retreatCost) {
-            return activePokemon.getName() + " necesita " + retreatCost + " energía(s) para retirarse.";
+            throw new InvalidActionException(activePokemon.getName() + " necesita " + retreatCost
+                    + " energía(s) para retirarse.");
         }
-        return null;
     }
 
-    public boolean retreatActive(PokemonCard replacement) {
-        byte retreatCost = getActiveRetreatCost();
-        if (getRetreatError(replacement) != null) {
-            return false;
+    // Revisa el reemplazo elegido
+    public void validateRetreat(PokemonCard replacement) throws InvalidActionException {
+        validateCanRetreat();
+        if (replacement == null || !bank.contains(replacement)) {
+            throw new InvalidActionException("Elige uno de tus Pokémon de la banca.");
         }
+    }
 
+    public void retreatActive(PokemonCard replacement) throws InvalidActionException {
+        validateRetreat(replacement);
+        byte retreatCost = getActiveRetreatCost();
         activePokemon.setAttachedEnergy(
                 (byte) Math.max(0, activePokemon.getAttachedEnergy() - retreatCost));
         bank.remove(replacement);
@@ -272,7 +259,6 @@ public class Player {
         hand.addCard(activePokemon);
         activePokemon = replacement;
         activeRetreatCostReduced = false;
-        return true;
     }
 
     public boolean attackOpponent(Player opponent, short baseDamage, byte energyCost) {
@@ -299,27 +285,32 @@ public class Player {
         return true;
     }
 
-    // Devuelve por qué no se puede usar el ataque, o null si sí se puede
-    public String getAttackError(Player opponent, Attack attack) {
+    // Revisa si puede atacar este turno
+    public void validateCanAttack(Player opponent) throws InvalidActionException {
         if (activePokemon == null) {
-            return "No tienes un Pokémon activo para atacar.";
+            throw new InvalidActionException("No tienes un Pokémon activo para atacar.");
         }
         if (opponent == null || opponent == this || opponent.activePokemon == null) {
-            return "El rival no tiene un Pokémon activo.";
+            throw new InvalidActionException("El rival no tiene un Pokémon activo.");
         }
         if (!canAttackThisTurn) {
-            return "El primer jugador no puede atacar en su primer turno.";
+            throw new InvalidActionException("El primer jugador no puede atacar en su primer turno.");
         }
         if (hasAttacked) {
-            return "Ya atacaste en este turno.";
+            throw new InvalidActionException("Ya atacaste en este turno.");
         }
+    }
+
+    // Revisa el ataque elegido
+    public void validateAttack(Player opponent, Attack attack) throws InvalidActionException {
+        validateCanAttack(opponent);
         if (attack == null || !activePokemon.getAttacks().contains(attack)) {
-            return "Ese ataque no es de tu Pokémon activo.";
+            throw new InvalidActionException("Ese ataque no es de tu Pokémon activo.");
         }
         if (activePokemon.getAttachedEnergy() < attack.getEnergyCost()) {
-            return activePokemon.getName() + " no tiene la energía necesaria para " + attack.getName() + ".";
+            throw new InvalidActionException(activePokemon.getName() + " no tiene la energía necesaria para "
+                    + attack.getName() + ".");
         }
-        return null;
     }
 
     // Calcula el daño que haría el ataque: daño base + 20 si el defensor es débil al tipo del ataque
@@ -334,10 +325,8 @@ public class Player {
         return damage;
     }
 
-    public boolean attackOpponent(Player opponent, Attack attack) {
-        if (getAttackError(opponent, attack) != null) {
-            return false;
-        }
+    public boolean attackOpponent(Player opponent, Attack attack) throws InvalidActionException {
+        validateAttack(opponent, attack);
         return performAttack(
                 opponent, attack.getBaseDamage(), attack.getEnergyCost(), attack.getEnergyType());
     }
@@ -366,46 +355,36 @@ public class Player {
     }
 
     
-    public boolean playPlayableCard(AbstractCard card, Game game, PokemonCard target) {
-         if (!(card instanceof Activable)) {
-            return false;
-        }
-         Activable cardWithEffect = (Activable) card;
-         if (hand == null || !hand.getCards().contains(card)) {
-             return false;
-         }
+    public void playPlayableCard(AbstractCard card, Game game, PokemonCard target) throws InvalidActionException {
+        validatePlayCard(card);
+        Activable cardWithEffect = (Activable) card;
         boolean isSupportCard = card instanceof TrainerCard
                 && ((TrainerCard) card).isSupport();
-        if (isSupportCard && hasPlayedTrainer) {
-            return false;
-        }
 
         hand.removeCard(card);
         boolean activated = cardWithEffect.activateEffect(game, this, target);
         if (!activated) {
             hand.addCard(card);
-            return false;
+            throw new InvalidActionException(card.getName() + " no tuvo efecto en este momento.");
         }
         if (isSupportCard) {
             hasPlayedTrainer = true;
         }
-        return true;
     }
 
     public boolean hasPlayedTrainer() {
         return hasPlayedTrainer;
     }
 
-    // Devuelve por qué no se puede jugar la carta de entrenador, o null si sí se puede
-    public String getPlayCardError(AbstractCard card) {
+    // Revisa si la carta se puede jugar
+    public void validatePlayCard(AbstractCard card) throws InvalidActionException {
         if (!(card instanceof Activable) || hand == null || !hand.getCards().contains(card)) {
-            return "Esa carta no se puede jugar.";
+            throw new InvalidActionException("Esa carta no se puede jugar.");
         }
         boolean isSupportCard = card instanceof TrainerCard && ((TrainerCard) card).isSupport();
         if (isSupportCard && hasPlayedTrainer) {
-            return "Solo puedes jugar una carta de soporte por turno.";
+            throw new InvalidActionException("Solo puedes jugar una carta de soporte por turno.");
         }
-        return null;
     }
 
     public boolean useProfessorResearch() {
@@ -518,33 +497,30 @@ public class Player {
         hand.removeCard(evolution);
     }
 
-    // Devuelve por qué no se puede evolucionar ese Pokémon con esa carta, o null si sí se puede
-    public String getEvolveError(PokemonCard evolution, PokemonCard target) {
+    // Revisa si se puede evolucionar ese Pokémon
+    public void validateEvolve(PokemonCard evolution, PokemonCard target) throws InvalidActionException {
         if (!isValidEvolved(evolution)) {
-            return "Esa carta no es una evolución de tu mano.";
+            throw new InvalidActionException("Esa carta no es una evolución de tu mano.");
         }
         if (!isInPlay(target)) {
-            return "Elige uno de tus Pokémon en juego.";
+            throw new InvalidActionException("Elige uno de tus Pokémon en juego.");
         }
         if (turnsStarted <= 1) {
-            return "No puedes evolucionar en tu primer turno.";
+            throw new InvalidActionException("No puedes evolucionar en tu primer turno.");
         }
         if (!evolution.canEvolveFrom(target)) {
-            return evolution.getName() + " no evoluciona de " + target.getName() + ".";
-    }
-        if (!pokemonEligibleToEvolve.contains(target)) {
-            return target.getName() + " entró en juego este turno o ya evolucionó en este turno.";
+            throw new InvalidActionException(evolution.getName() + " no evoluciona de " + target.getName() + ".");
         }
-        return null;
+        if (!pokemonEligibleToEvolve.contains(target)) {
+            throw new InvalidActionException(target.getName()
+                    + " entró en juego este turno o ya evolucionó en este turno.");
+        }
     }
 
-    // Evoluciona un Pokémon concreto (el que el jugador eligió en el tablero)
-    public boolean evolvePokemon(PokemonCard evolution, PokemonCard target) {
-        if (getEvolveError(evolution, target) != null) {
-            return false;
-        }
+    // Evoluciona el Pokémon elegido en el tablero
+    public void evolvePokemon(PokemonCard evolution, PokemonCard target) throws InvalidActionException {
+        validateEvolve(evolution, target);
         executeEvolution(target, evolution);
-        return true;
     }
 
     public boolean evolvePokemon(PokemonCard evolution) {
