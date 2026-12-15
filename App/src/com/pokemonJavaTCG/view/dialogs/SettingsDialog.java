@@ -11,6 +11,8 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
+import java.awt.GraphicsDevice;
+import java.awt.GraphicsEnvironment;
 import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -71,9 +73,13 @@ public class SettingsDialog extends JDialog {
         setUndecorated(true);
         setSize(540, 340);
         setLayout(null);
-        try {
+        GraphicsDevice device = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+        if (device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)
+                && getGraphicsConfiguration() != null
+                && getGraphicsConfiguration().isTranslucencyCapable()) {
             setBackground(new Color(0, 0, 0, 0));
-        } catch (UnsupportedOperationException ignored) {
+        } else {
+            setBackground(COLOR_OUTER_BLUE);
         }
 
         // Contenedor principal azul
