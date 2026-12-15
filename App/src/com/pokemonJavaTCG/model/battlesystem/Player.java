@@ -1,7 +1,10 @@
 package com.pokemonJavaTCG.model.battlesystem;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.Attack;
@@ -26,6 +29,8 @@ public class Player {
     private byte turnsStarted;
     // Dos copias con el mismo nombre pueden haber entrado en turnos distintos.
     private final Set<PokemonCard> pokemonEligibleToEvolve;
+    // Pila de descarte LIFO: la ultima carta descartada queda en el tope.
+    private final Deque<AbstractCard> discardPile;
     private String deckType;
 
     public Player(String name, Deck deck, Hand hand, ArrayList<PokemonCard> bank, PokemonCard activePokemon,
@@ -42,6 +47,7 @@ public class Player {
         this.prizePoints = prizePoints;
         this.availableEnergy = availableEnergy;
         this.pokemonEligibleToEvolve = new HashSet<>();
+        this.discardPile = new ArrayDeque<>();
     }
 
     public String getName() {
@@ -151,6 +157,35 @@ public class Player {
         if (pokemon != null) {
             pokemonEligibleToEvolve.add(pokemon);
         }
+    }
+
+    public void discardCard(AbstractCard card) {
+        if (card != null) {
+            discardPile.push(card);
+        }
+    }
+
+    public AbstractCard peekTopDiscard() {
+        return discardPile.peek();
+    }
+
+    public List<AbstractCard> getDiscardPile() {
+        return new ArrayList<>(discardPile);
+    }
+
+    public void setDiscardPile(List<AbstractCard> cards) {
+        discardPile.clear();
+        if (cards != null) {
+            for (AbstractCard card : cards) {
+                if (card != null) {
+                    discardPile.addLast(card);
+                }
+            }
+        }
+    }
+
+    public int getDiscardPileSize() {
+        return discardPile.size();
     }
     public boolean selectInitialActivePokemon(PokemonCard pokemon) {
         if (activePokemon != null || pokemon == null || !pokemon.isBasicPokemon()
@@ -358,6 +393,7 @@ public class Player {
             return (byte) 0;
         }
         byte prizePoints = activePokemon.calculatePrizePoints();
+        discardCard(activePokemon);
         activePokemon = null;
         return prizePoints;
     }
@@ -389,6 +425,7 @@ public class Player {
             hand.addCard(card);
             throw new InvalidActionException(card.getName() + " no tuvo efecto en este momento.");
         }
+        discardCard(card);
         if (isSupportCard) {
             hasPlayedTrainer = true;
         }
@@ -413,7 +450,9 @@ public class Player {
         if (hand == null) {
             return false;
         }
-        hand.discardAll();
+        for (AbstractCard discarded : hand.discardAll()) {
+            discardCard(discarded);
+        }
         drawCard();
         drawCard();
         return true;
