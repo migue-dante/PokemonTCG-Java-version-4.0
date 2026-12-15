@@ -8,6 +8,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import com.pokemonJavaTCG.model.battlesystem.Deck;
 import com.pokemonJavaTCG.model.battlesystem.Game;
@@ -20,6 +21,10 @@ import com.pokemonJavaTCG.model.cards.PokemonCatalog;
 import com.pokemonJavaTCG.model.cards.TrainerCatalog;
 
 public class GameRepository {
+
+    private static final Set<String> VALID_DECK_TYPES = Set.of("Fuego", "Agua", "Eléctrico", "Psíquico");
+    private static final Set<String> VALID_TAGS = Set.of(
+            "TURN", "CURRENT", "POINTS", "NAME", "DECKTYPE", "ENERGY", "FLAGS", "HAND", "DECK", "ACTIVE", "BENCH");
 
     private final String filePath;
 
@@ -60,14 +65,15 @@ public class GameRepository {
         lines.add("NAME;" + number + ";" + player.getName());
         lines.add("DECKTYPE;" + number + ";" + player.getDeckType());
         lines.add("ENERGY;" + number + ";" + player.getAvailableEnergy());
-        lines.add("FLAGS;" + number + ";" + player.hasAttacked() + ";" + player.hasPlayedTrainer());
+        lines.add("FLAGS;" + number + ";" + player.hasAttacked() + ";" + player.hasPlayedTrainer()
+                + ";" + player.isActiveRetreatCostReduced() + ";" + player.getTurnsStarted());
         lines.add("HAND;" + number + ";" + joinNames(player.getHand().getCards()));
         lines.add("DECK;" + number + ";" + joinNames(player.getDeck().getCards()));
         if (player.getActivePokemon() != null) {
-            lines.add("ACTIVE;" + number + ";" + pokemonData(player.getActivePokemon()));
+            lines.add("ACTIVE;" + number + ";" + pokemonData(player, player.getActivePokemon()));
         }
         for (PokemonCard pokemon : player.getBank()) {
-            lines.add("BENCH;" + number + ";" + pokemonData(pokemon));
+            lines.add("BENCH;" + number + ";" + pokemonData(player, pokemon));
         }
     }
 
@@ -80,9 +86,10 @@ public class GameRepository {
         return String.join(",", names);
     }
 
-    // nombre, vida y energia
-    private String pokemonData(PokemonCard pokemon) {
-        return pokemon.getName() + ";" + pokemon.getHealthPoints() + ";" + pokemon.getAttachedEnergy();
+    // nombre, vida, energia y elegibilidad para evolucionar
+    private String pokemonData(Player player, PokemonCard pokemon) {
+        return pokemon.getName() + ";" + pokemon.getHealthPoints() + ";" + pokemon.getAttachedEnergy()
+                + ";" + player.isEligibleToEvolve(pokemon);
     }
 
     // hay partida guardada?
@@ -98,15 +105,18 @@ public class GameRepository {
         }
         List<String[]> rows = readRows(file);
 
-        short turn = -1;
+        int turn = -1;
         String current = null;
-        byte pointsOne = 0;
-        byte pointsTwo = 0;
+        int pointsOne = -1;
+        int pointsTwo = -1;
         for (String[] parts : rows) {
+            if (!VALID_TAGS.contains(parts[0])) {
+                throw new CorruptFileException("Etiqueta desconocida: " + parts[0]);
+            }
             switch (parts[0]) {
                 case "TURN":
                     checkLength(parts, 2);
-                    turn = (short) parseNumber(parts[1]);
+                    turn = parseNumber(parts[1]);
                     break;
                 case "CURRENT":
                     checkLength(parts, 2);
@@ -114,40 +124,36 @@ public class GameRepository {
                     break;
                 case "POINTS":
                     checkLength(parts, 3);
-                    pointsOne = (byte) parseNumber(parts[1]);
-                    pointsTwo = (byte) parseNumber(parts[2]);
+                    pointsOne = parseNumber(parts[1]);
+                    pointsTwo = parseNumber(parts[2]);
                     break;
                 default:
+                    if (parts.length < 3 || (!"1".equals(parts[1]) && !"2".equals(parts[1]))) {
+                        throw new CorruptFileException("Numero de jugador invalido: " + String.join(";", parts));
+                    }
                     break;
             }
         }
-        if (turn < 0) {
-            throw new CorruptFileException("Falta el turno");
+        if (turn < 1 || turn > Short.MAX_VALUE) {
+            throw new CorruptFileException("Turno invalido: " + turn);
         }
         if (!"1".equals(current) && !"2".equals(current)) {
             throw new CorruptFileException("Jugador actual invalido");
         }
+        if (pointsOne < 0 || pointsOne >= 3 || pointsTwo < 0 || pointsTwo >= 3) {
+            throw new CorruptFileException("Puntos de premio invalidos");
+        }
 
         Player one = buildPlayer(rows, "1");
         Player two = buildPlayer(rows, "2");
-        one.setPrizePoints(pointsOne);
-        two.setPrizePoints(pointsTwo);
+        one.setPrizePoints((byte) pointsOne);
+        two.setPrizePoints((byte) pointsTwo);
 
         Game game = new Game(one, two);
-        game.setTurnNumber(turn);
-        Player currentPlayer = two;
-        Player other = one;
-        if (current.equals("1")) {
-            currentPlayer = one;
-            other = two;
-        }
+        game.setTurnNumber((short) turn);
+        Player currentPlayer = current.equals("1") ? one : two;
         game.setCurrentPlayer(currentPlayer);
-
-        // turnos jugados por cada uno
-        currentPlayer.setTurnsStarted((byte) Math.min(2, (turn + 1) / 2));
-        other.setTurnsStarted((byte) Math.min(2, turn / 2));
         currentPlayer.setCanAttackThisTurn(turn > 1);
-        currentPlayer.refreshEligibleToEvolve();
         return game;
     }
 
@@ -174,10 +180,13 @@ public class GameRepository {
         byte energy = 0;
         boolean attacked = false;
         boolean playedTrainer = false;
+        boolean retreatReduced = false;
+        byte turnsStarted = 0;
         ArrayList<AbstractCard> hand = new ArrayList<>();
         ArrayList<AbstractCard> deck = new ArrayList<>();
         PokemonCard active = null;
         ArrayList<PokemonCard> bench = new ArrayList<>();
+        List<PokemonCard> eligibleToEvolve = new ArrayList<>();
 
         for (String[] parts : rows) {
             if (parts.length < 3 || !parts[1].equals(number)) {
@@ -185,37 +194,61 @@ public class GameRepository {
             }
             switch (parts[0]) {
                 case "NAME":
+                    checkLength(parts, 3);
                     name = parts[2];
                     break;
                 case "DECKTYPE":
+                    checkLength(parts, 3);
                     deckType = parts[2];
                     break;
                 case "ENERGY":
-                    energy = (byte) parseNumber(parts[2]);
+                    checkLength(parts, 3);
+                    int parsedEnergy = parseNumber(parts[2]);
+                    if (parsedEnergy < 0 || parsedEnergy > Byte.MAX_VALUE) {
+                        throw new CorruptFileException("Energia disponible invalida: " + parsedEnergy);
+                    }
+                    energy = (byte) parsedEnergy;
                     break;
                 case "FLAGS":
-                    checkLength(parts, 4);
-                    attacked = Boolean.parseBoolean(parts[2]);
-                    playedTrainer = Boolean.parseBoolean(parts[3]);
+                    checkLength(parts, 6);
+                    attacked = parseBoolean(parts[2]);
+                    playedTrainer = parseBoolean(parts[3]);
+                    retreatReduced = parseBoolean(parts[4]);
+                    int parsedTurns = parseNumber(parts[5]);
+                    if (parsedTurns < 0 || parsedTurns > Byte.MAX_VALUE) {
+                        throw new CorruptFileException("Turnos iniciados invalidos: " + parsedTurns);
+                    }
+                    turnsStarted = (byte) parsedTurns;
                     break;
                 case "HAND":
+                    checkLength(parts, 3);
                     hand = makeCards(parts[2]);
                     break;
                 case "DECK":
+                    checkLength(parts, 3);
                     deck = makeCards(parts[2]);
                     break;
                 case "ACTIVE":
-                    active = makePokemon(parts);
+                    if (active != null) {
+                        throw new CorruptFileException("Jugador " + number + " tiene mas de un pokemon activo");
+                    }
+                    active = makePokemon(parts, eligibleToEvolve);
                     break;
                 case "BENCH":
-                    bench.add(makePokemon(parts));
+                    if (bench.size() >= 2) {
+                        throw new CorruptFileException("Jugador " + number + " tiene mas de 2 pokemon en la banca");
+                    }
+                    bench.add(makePokemon(parts, eligibleToEvolve));
                     break;
                 default:
                     break;
             }
         }
-        if (name == null) {
+        if (name == null || name.isBlank()) {
             throw new CorruptFileException("Falta el jugador " + number);
+        }
+        if (deckType == null || !VALID_DECK_TYPES.contains(deckType)) {
+            throw new CorruptFileException("Tipo de mazo invalido para jugador " + number + ": " + deckType);
         }
         if (active == null) {
             throw new CorruptFileException("Jugador " + number + " sin pokemon activo");
@@ -224,7 +257,12 @@ public class GameRepository {
         Player player = new Player(name, new Deck(deck), new Hand(hand), bench, active, (byte) 0, energy);
         player.setHasAttacked(attacked);
         player.setHasPlayedTrainer(playedTrainer);
+        player.setActiveRetreatCostReduced(retreatReduced);
+        player.setTurnsStarted(turnsStarted);
         player.setDeckType(deckType);
+        for (PokemonCard eligible : eligibleToEvolve) {
+            player.markEligibleToEvolve(eligible);
+        }
         return player;
     }
 
@@ -255,9 +293,9 @@ public class GameRepository {
         return card;
     }
 
-    // pokemon con vida y energia
-    private PokemonCard makePokemon(String[] parts) throws CorruptFileException {
-        checkLength(parts, 5);
+    // pokemon con vida, energia y elegibilidad para evolucionar
+    private PokemonCard makePokemon(String[] parts, List<PokemonCard> eligibleToEvolve) throws CorruptFileException {
+        checkLength(parts, 6);
         AbstractCard card = makeCard(parts[2]);
         if (!(card instanceof PokemonCard)) {
             throw new CorruptFileException(parts[2] + " no es pokemon");
@@ -267,9 +305,28 @@ public class GameRepository {
         if (health <= 0 || health > pokemon.getMaxHealthPoints()) {
             throw new CorruptFileException("Vida invalida: " + health);
         }
+        int attachedEnergy = parseNumber(parts[4]);
+        if (attachedEnergy < 0 || attachedEnergy > Byte.MAX_VALUE) {
+            throw new CorruptFileException("Energia adjunta invalida: " + attachedEnergy);
+        }
+        boolean canEvolve = parseBoolean(parts[5]);
         pokemon.receiveDamage((short) (pokemon.getMaxHealthPoints() - health));
-        pokemon.setAttachedEnergy((byte) parseNumber(parts[4]));
+        pokemon.setAttachedEnergy((byte) attachedEnergy);
+        if (canEvolve) {
+            eligibleToEvolve.add(pokemon);
+        }
         return pokemon;
+    }
+
+    // texto a booleano estricto
+    private boolean parseBoolean(String text) throws CorruptFileException {
+        if ("true".equals(text)) {
+            return true;
+        }
+        if ("false".equals(text)) {
+            return false;
+        }
+        throw new CorruptFileException("Valor booleano invalido: " + text);
     }
 
     // texto a numero

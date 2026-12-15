@@ -130,6 +130,28 @@ public class Player {
     public void setTurnsStarted(byte turnsStarted) {
         this.turnsStarted = turnsStarted;
     }
+
+    public byte getTurnsStarted() {
+        return turnsStarted;
+    }
+
+    public boolean isActiveRetreatCostReduced() {
+        return activeRetreatCostReduced;
+    }
+
+    public void setActiveRetreatCostReduced(boolean activeRetreatCostReduced) {
+        this.activeRetreatCostReduced = activeRetreatCostReduced;
+    }
+
+    public boolean isEligibleToEvolve(PokemonCard pokemon) {
+        return pokemon != null && pokemonEligibleToEvolve.contains(pokemon);
+    }
+
+    public void markEligibleToEvolve(PokemonCard pokemon) {
+        if (pokemon != null) {
+            pokemonEligibleToEvolve.add(pokemon);
+        }
+    }
     public boolean selectInitialActivePokemon(PokemonCard pokemon) {
         if (activePokemon != null || pokemon == null || !pokemon.isBasicPokemon()
                 || hand == null || !hand.getCards().contains(pokemon)) {
@@ -495,6 +517,7 @@ public class Player {
         }
 
         hand.removeCard(evolution);
+        pokemonEligibleToEvolve.remove(target);
     }
 
     // Revisa si se puede evolucionar ese Pokémon

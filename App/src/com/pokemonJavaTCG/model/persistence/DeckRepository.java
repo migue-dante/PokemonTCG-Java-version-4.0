@@ -82,7 +82,11 @@ public class DeckRepository {
         List<String> lines = readLines();
         boolean replaced = false;
         for (int i = 0; i < lines.size(); i++) {
-            if (lines.get(i).split(";")[0].equals(username)) {
+            String[] parts = lines.get(i).split(";", -1);
+            if (parts.length != 3) {
+                throw new CorruptFileException("Linea de mazo invalida: " + lines.get(i));
+            }
+            if (parts[0].equals(username)) {
                 lines.set(i, newLine);
                 replaced = true;
             }

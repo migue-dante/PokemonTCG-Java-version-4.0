@@ -104,11 +104,11 @@ Cada línea empieza con una etiqueta. Las líneas de jugador llevan después el 
 | `NAME` | `NAME;n;nombre` | Nombre del jugador |
 | `DECKTYPE` | `DECKTYPE;n;tipo` | Tipo de mazo (para la energía de la zona) |
 | `ENERGY` | `ENERGY;n;cantidad` | Energía de la zona disponible este turno |
-| `FLAGS` | `FLAGS;n;yaAtacó;yaJugóSoporte` | Acciones ya usadas en el turno (`true`/`false`) |
+| `FLAGS` | `FLAGS;n;yaAtacó;yaJugóSoporte;retiroReducido;turnosIniciados` | Estado del turno (`true`/`false`), reducción de Turbo Velocidad y turnos iniciados |
 | `HAND` | `HAND;n;carta,carta,...` | Mano (puede quedar vacía) |
 | `DECK` | `DECK;n;carta,carta,...` | Mazo en orden; la primera es la que se roba |
-| `ACTIVE` | `ACTIVE;n;nombre;vida;energía` | Pokémon activo con su vida actual y energía adjunta |
-| `BENCH` | `BENCH;n;nombre;vida;energía` | Un Pokémon de la banca por línea |
+| `ACTIVE` | `ACTIVE;n;nombre;vida;energía;puedeEvolucionar` | Pokémon activo con vida actual, energía adjunta y si puede evolucionar este turno |
+| `BENCH` | `BENCH;n;nombre;vida;energía;puedeEvolucionar` | Un Pokémon de la banca por línea (máximo 2) |
 
 Ejemplo completo en [`ejemplos/partida.txt`](ejemplos/partida.txt).
 
