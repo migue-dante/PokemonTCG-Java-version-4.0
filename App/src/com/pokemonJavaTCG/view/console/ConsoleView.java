@@ -336,6 +336,50 @@ public class ConsoleView implements GameView {
     }
 
     @Override
+    public String chooseSavedGame(List<String> savedGames) {
+        if (savedGames == null || savedGames.isEmpty()) {
+            return null;
+        }
+        System.out.println("\nPartidas guardadas disponibles:");
+        for (int i = 0; i < savedGames.size(); i++) {
+            System.out.println((i + 1) + ". " + savedGames.get(i));
+        }
+        System.out.println("0. Cancelar");
+        int choice = readChoice(0, savedGames.size());
+        if (!running || choice == 0) {
+            return null;
+        }
+        return savedGames.get(choice - 1);
+    }
+
+    @Override
+    public String askSaveGameName(String defaultName) {
+        System.out.print("¿Con que nombre quieres guardar la partida? (ENTER para '"
+                + defaultName + "', 0 para cancelar): ");
+        if (!scanner.hasNextLine()) {
+            running = false;
+            return null;
+        }
+        String input = scanner.nextLine().trim();
+        if ("0".equals(input)) {
+            return null;
+        }
+        if (input.isEmpty()) {
+            return defaultName;
+        }
+        return input;
+    }
+
+    @Override
+    public boolean confirmOverwriteSave(String fileName) {
+        System.out.println("Ya existe una partida guardada llamada '" + fileName + "'.");
+        System.out.println("¿Deseas sobrescribirla?");
+        System.out.println("1. Si");
+        System.out.println("2. No");
+        return readChoice(1, 2) == 1 && running;
+    }
+
+    @Override
     public void showCoinResult(String starterName) {
         System.out.println("La moneda favorece a " + starterName + ".");
         pauseAndClear("Presiona ENTER para continuar.");

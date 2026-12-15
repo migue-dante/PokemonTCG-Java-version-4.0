@@ -25,6 +25,12 @@ public interface GameView {
 
     Attack chooseAttack(PokemonCard attacker);
 
+    String chooseSavedGame(List<String> savedGames);
+
+    String askSaveGameName(String defaultName);
+
+    boolean confirmOverwriteSave(String fileName);
+
     void showCoinResult(String starterName);
 
     void showPreparation(String playerName);

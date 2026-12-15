@@ -64,7 +64,7 @@ El botón **Tutorial** inicia una partida de práctica para dos jugadores en el 
 
 ## Guardar y cargar
 
-- **Partida:** en la interfaz gráfica usa el botón **Guardar partida** (barra inferior del tablero); en consola, la opción **8. Guardar partida** del menú de acciones. Para retomarla, elige **Cargar partida** en el menú principal (o **2. Cargar partida guardada** en consola). La partida vuelve en el mismo turno, con el mismo campo, manos, mazos, energías y puntos.
+- **Partida:** en la interfaz gráfica usa el botón **Guardar partida** (barra inferior del tablero); en consola, la opción **8. Guardar partida** del menú de acciones. El juego te pregunta con qué nombre guardar el archivo (sugiriendo `Jugador1_vs_Jugador2`) y pide confirmación antes de sobrescribir si ya existe uno con ese nombre. Para retomarla, elige **Cargar partida** en el menú principal (o **2. Cargar partida guardada** en consola) y selecciona el archivo de la lista. La partida vuelve en el mismo turno, con el mismo campo, manos, mazos, descartes, energías y puntos.
 - **Mazos:** cada vez que empieza una partida se guarda el mazo de cada jugador con su nombre. En la siguiente partida, al elegir **Mazo guardado** (opción 5 en consola) se usa otra vez ese mismo mazo.
 - Los archivos se crean en la carpeta `data/`, dentro de la carpeta desde donde se ejecuta el juego. Esa carpeta está en `.gitignore`; en `ejemplos/` hay un archivo de cada tipo para ver el formato.
 
@@ -92,7 +92,7 @@ Ash;Moltres ex,Poke Ball,Pocion,Arcanine,...,Charizard;Fuego
 
 > **Decisión de diseño:** como `;` separa los campos en los dos archivos, el juego no acepta nombres de jugador que tengan `;` (lo valida tanto la consola como la ventana). Así un nombre nunca puede partir una línea en más campos de los esperados y dañar el archivo. La `,` sí se permite en el nombre porque solo separa cartas, y el nombre va en su propio campo.
 
-### `data/partida.txt`
+### `data/<nombre>.txt` (partidas guardadas)
 
 Cada línea empieza con una etiqueta. Las líneas de jugador llevan después el número del jugador (`1` o `2`).
 
@@ -118,7 +118,7 @@ Ejemplo completo en [`ejemplos/partida.txt`](ejemplos/partida.txt).
 | Excepción | Dónde se lanza | Cuándo |
 |---|---|---|
 | `CorruptFileException` | `GameRepository`, `DeckRepository` | El archivo no se puede leer o una línea está mal formada (faltan campos, un número no es número, carta desconocida, vida inválida). |
-| `SaveGameNotFoundException` | `GameRepository.loadGame` | Se intenta cargar y no existe `data/partida.txt`. |
+| `SaveGameNotFoundException` | `GameRepository.loadGame` | Se intenta cargar y no existe ninguna partida guardada en `data/` o falta el archivo seleccionado. |
 | `InvalidDeckException` | `DeckFactory.createDeckFromNames` | El mazo guardado no existe o no cumple las reglas (20 cartas, máx. 2 copias, 6 básicos). |
 | `InvalidActionException` | `Player` (`validateCanAttack`, `validateAttack`, `validateCanRetreat`, `validateRetreat`, `validateEvolve`, `validatePlayCard`, `validatePlaceOnBench`, `validateAttachEnergy`) | El jugador intenta una acción que no está permitida en su turno: atacar dos veces o sin energía, retirar sin banca, evolucionar en el primer turno, poner una evolución en la banca, adjuntar dos energías, etc. |
 
@@ -132,7 +132,7 @@ El modelo lanza las excepciones, `GameController` las atrapa y la vista (consola
 | `HashMap<String, Integer>` | `Deck.validateDeck` | Cuenta las copias de cada carta por nombre en un solo recorrido. Buscar y sumar es O(1); con una lista habría que recorrerla por cada carta para contar. |
 | `HashSet<String>` | `DeckFactory.createRandomDeck` | Evita procesar dos veces el mismo nombre de carta. `add` devuelve `false` si ya estaba, sin recorrer nada. |
 | `HashSet<PokemonCard>` | `Player.pokemonEligibleToEvolve` | Guarda qué Pokémon pueden evolucionar este turno. Preguntar `contains` es O(1) y no puede quedar un Pokémon repetido. |
-| `TreeSet<String>` | `ResourceManager` | Lista los fondos de batalla sin repetir y ya ordenados alfabéticamente para mostrarlos en la configuración. |
+| `TreeSet<String>` | `ResourceManager`, `GameRepository.listSavedGames` | Lista los fondos de batalla y las partidas guardadas (`.txt`) sin repetir y ya ordenados alfabéticamente para mostrarlos al usuario. |
 | `Queue<AbstractCard>` (`ArrayDeque`) | `Deck` | El mazo funciona como una cola FIFO: la primera carta es la siguiente que se roba. `poll()` la saca en O(1); con un `ArrayList`, `remove(0)` tenía que correr todas las demás cartas (O(n)). Para barajar se pasa a una lista temporal y se vuelve a llenar la cola. |
 | `Deque<AbstractCard>` (`ArrayDeque` como pila LIFO) | `Player.discardPile` | La pila de descarte recibe cartas jugadas, descartadas y Pokémon derrotados en orden LIFO: `push()` apila en el tope y `peek()` consulta la última carta descartada en O(1). |
 | `ArrayList` | `Hand`, banca de `Player` | El orden importa y se accede por posición (elegir carta de la mano, Pokémon de la banca). Tamaño variable. |

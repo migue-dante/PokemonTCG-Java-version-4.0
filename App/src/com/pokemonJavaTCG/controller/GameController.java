@@ -69,18 +69,50 @@ public class GameController {
             view.showError("No hay una partida en curso para guardar.");
             return;
         }
+        String suggested = buildDefaultSaveName();
+        String chosenName = view.askSaveGameName(suggested);
+        if (chosenName == null) {
+            return;
+        }
+        String normalized = gameRepository.normalizeFileName(chosenName);
+        if (normalized == null) {
+            view.showError("Nombre inválido. Usa solo letras, números, espacios, guiones o guion bajo.");
+            return;
+        }
+        if (gameRepository.existsSavedGame(normalized) && !view.confirmOverwriteSave(normalized)) {
+            return;
+        }
         try {
-            gameRepository.saveGame(game);
-            view.showMessage("Partida guardada en " + GAME_FILE + ".");
+            String savedPath = gameRepository.saveGame(game, normalized);
+            view.showMessage("Partida guardada en " + savedPath + ".");
         } catch (IOException e) {
             view.showError("No se pudo guardar la partida: " + e.getMessage());
         }
     }
 
+    private String buildDefaultSaveName() {
+        String p1 = game.getPlayerOne().getName().replaceAll("[^a-zA-Z0-9_\\-]", "");
+        String p2 = game.getPlayerTwo().getName().replaceAll("[^a-zA-Z0-9_\\-]", "");
+        if (p1.isEmpty() || p2.isEmpty()) {
+            return "partida";
+        }
+        return p1 + "_vs_" + p2;
+    }
+
     // Cargar partida
     public boolean loadGame() {
+        List<String> savedGames = gameRepository.listSavedGames();
+        String selectedFile = null;
+        if (!savedGames.isEmpty()) {
+            selectedFile = view.chooseSavedGame(savedGames);
+            if (selectedFile == null) {
+                return false;
+            }
+        }
         try {
-            game = gameRepository.loadGame();
+            game = selectedFile == null
+                    ? gameRepository.loadGame()
+                    : gameRepository.loadGame(selectedFile);
         } catch (SaveGameNotFoundException e) {
             view.showError("No hay ninguna partida guardada todavia.");
             return false;

@@ -38,6 +38,39 @@ public final class BattleDialogs {
         return selectedItem(attacks, choice);
     }
 
+    public String chooseSavedGame(List<String> savedGames) {
+        if (savedGames == null || savedGames.isEmpty()) {
+            return null;
+        }
+        Object[] options = savedGames.toArray();
+        Object selected = JOptionPane.showInputDialog(
+                parent,
+                "Selecciona la partida guardada que deseas cargar:",
+                "Cargar partida",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                options,
+                options[0]);
+        return selected != null ? selected.toString() : null;
+    }
+
+    public String askSaveGameName(String defaultName) {
+        Object input = JOptionPane.showInputDialog(
+                parent,
+                "¿Con qué nombre quieres guardar la partida?",
+                "Guardar partida",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                null,
+                defaultName);
+        return input != null ? input.toString().trim() : null;
+    }
+
+    public boolean confirmOverwriteSave(String fileName) {
+        return confirm("Ya existe una partida guardada llamada '" + fileName
+                + "'.\n¿Deseas sobrescribirla?", "Sobrescribir partida");
+    }
+
     public boolean confirmBenchSelection(String pokemonName) {
         return confirm("¿Deseas seleccionar a " + pokemonName + " para ponerlo en la banca?", "Banca");
     }
