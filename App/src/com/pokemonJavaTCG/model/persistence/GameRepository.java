@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 import com.pokemonJavaTCG.model.battlesystem.Deck;
 import com.pokemonJavaTCG.model.battlesystem.Game;
@@ -32,8 +33,41 @@ public class GameRepository {
         this.filePath = filePath;
     }
 
-    // guarda la partida
+    // guarda la partida en el archivo por defecto
     public void saveGame(Game game) throws IOException {
+        saveToFile(game, new File(filePath));
+    }
+
+    // guarda la partida con el nombre indicado en la carpeta de guardado
+    public String saveGame(Game game, String fileName) throws IOException {
+        String normalized = normalizeFileName(fileName);
+        if (normalized == null) {
+            throw new IllegalArgumentException("Nombre de archivo invalido.");
+        }
+        File dir = new File(filePath).getParentFile();
+        File target = dir != null ? new File(dir, normalized) : new File(normalized);
+        saveToFile(game, target);
+        return target.getPath();
+    }
+
+    // valida y normaliza el nombre de guardado (sin rutas ni caracteres prohibidos)
+    public String normalizeFileName(String rawName) {
+        if (rawName == null) {
+            return null;
+        }
+        String clean = rawName.trim();
+        if (clean.endsWith(".txt")) {
+            clean = clean.substring(0, clean.length() - 4).trim();
+        }
+        if (clean.isEmpty() || !clean.matches("[a-zA-Z0-9_\\- ]+")) {
+            return null;
+        }
+        clean = clean.replaceAll("\\s+", "_");
+        return clean + ".txt";
+    }
+
+    // escribe la partida en un archivo concreto
+    private void saveToFile(Game game, File file) throws IOException {
         Player one = game.getPlayerOne();
         Player two = game.getPlayerTwo();
 
@@ -48,7 +82,6 @@ public class GameRepository {
         addPlayerLines(lines, one, 1);
         addPlayerLines(lines, two, 2);
 
-        File file = new File(filePath);
         if (file.getParentFile() != null) {
             file.getParentFile().mkdirs();
         }
@@ -95,12 +128,51 @@ public class GameRepository {
 
     // hay partida guardada?
     public boolean hasSavedGame() {
-        return new File(filePath).exists();
+        return !listSavedGames().isEmpty();
     }
 
-    // carga la partida
+    // existe una partida con ese nombre?
+    public boolean existsSavedGame(String fileName) {
+        String normalized = normalizeFileName(fileName);
+        if (normalized == null) {
+            return false;
+        }
+        File dir = new File(filePath).getParentFile();
+        File target = dir != null ? new File(dir, normalized) : new File(normalized);
+        return target.exists();
+    }
+
+    // lista partidas .txt ordenadas en la carpeta de guardado
+    public List<String> listSavedGames() {
+        Set<String> names = new TreeSet<>();
+        File dir = new File(filePath).getParentFile();
+        if (dir != null && dir.isDirectory()) {
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isFile() && file.getName().endsWith(".txt")) {
+                        names.add(file.getName());
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(names);
+    }
+
+    // carga la partida por defecto
     public Game loadGame() throws SaveGameNotFoundException, CorruptFileException {
-        File file = new File(filePath);
+        return loadFromFile(new File(filePath));
+    }
+
+    // carga una partida especifica dentro de la carpeta de guardado
+    public Game loadGame(String fileName) throws SaveGameNotFoundException, CorruptFileException {
+        File dir = new File(filePath).getParentFile();
+        File target = dir != null ? new File(dir, fileName) : new File(fileName);
+        return loadFromFile(target);
+    }
+
+    // carga una partida desde un archivo
+    private Game loadFromFile(File file) throws SaveGameNotFoundException, CorruptFileException {
         if (!file.exists()) {
             throw new SaveGameNotFoundException("No hay partida guardada");
         }
@@ -179,12 +251,16 @@ public class GameRepository {
         String name = null;
         String deckType = null;
         byte energy = 0;
+        boolean hasEnergy = false;
         boolean attacked = false;
         boolean playedTrainer = false;
         boolean retreatReduced = false;
         byte turnsStarted = 0;
+        boolean hasFlags = false;
         ArrayList<AbstractCard> hand = new ArrayList<>();
+        boolean hasHand = false;
         ArrayList<AbstractCard> deck = new ArrayList<>();
+        boolean hasDeck = false;
         ArrayList<AbstractCard> discard = new ArrayList<>();
         PokemonCard active = null;
         ArrayList<PokemonCard> bench = new ArrayList<>();
@@ -210,6 +286,7 @@ public class GameRepository {
                         throw new CorruptFileException("Energia disponible invalida: " + parsedEnergy);
                     }
                     energy = (byte) parsedEnergy;
+                    hasEnergy = true;
                     break;
                 case "FLAGS":
                     checkLength(parts, 6);
@@ -221,14 +298,17 @@ public class GameRepository {
                         throw new CorruptFileException("Turnos iniciados invalidos: " + parsedTurns);
                     }
                     turnsStarted = (byte) parsedTurns;
+                    hasFlags = true;
                     break;
                 case "HAND":
                     checkLength(parts, 3);
                     hand = makeCards(parts[2]);
+                    hasHand = true;
                     break;
                 case "DECK":
                     checkLength(parts, 3);
                     deck = makeCards(parts[2]);
+                    hasDeck = true;
                     break;
                 case "DISCARD":
                     checkLength(parts, 3);
@@ -258,6 +338,9 @@ public class GameRepository {
         }
         if (active == null) {
             throw new CorruptFileException("Jugador " + number + " sin pokemon activo");
+        }
+        if (!hasEnergy || !hasFlags || !hasHand || !hasDeck) {
+            throw new CorruptFileException("Faltan datos obligatorios del jugador " + number);
         }
 
         Player player = new Player(name, new Deck(deck), new Hand(hand), bench, active, (byte) 0, energy);

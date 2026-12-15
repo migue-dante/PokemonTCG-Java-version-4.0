@@ -154,6 +154,21 @@ public class GuiView implements GameView {
     }
 
     @Override
+    public String chooseSavedGame(List<String> savedGames) {
+        return dialogs().chooseSavedGame(savedGames);
+    }
+
+    @Override
+    public String askSaveGameName(String defaultName) {
+        return dialogs().askSaveGameName(defaultName);
+    }
+
+    @Override
+    public boolean confirmOverwriteSave(String fileName) {
+        return dialogs().confirmOverwriteSave(fileName);
+    }
+
+    @Override
     public void showCoinResult(String starterName) {
         if (tutorial) {
             new TutorialDialogs(principalWindows).show(
