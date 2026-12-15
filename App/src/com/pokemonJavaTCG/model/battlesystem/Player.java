@@ -299,27 +299,32 @@ public class Player {
         return true;
     }
 
-    // Devuelve por qué no se puede usar el ataque, o null si sí se puede
-    public String getAttackError(Player opponent, Attack attack) {
+    // Revisa si puede atacar este turno
+    public void validateCanAttack(Player opponent) throws InvalidActionException {
         if (activePokemon == null) {
-            return "No tienes un Pokémon activo para atacar.";
+            throw new InvalidActionException("No tienes un Pokémon activo para atacar.");
         }
         if (opponent == null || opponent == this || opponent.activePokemon == null) {
-            return "El rival no tiene un Pokémon activo.";
+            throw new InvalidActionException("El rival no tiene un Pokémon activo.");
         }
         if (!canAttackThisTurn) {
-            return "El primer jugador no puede atacar en su primer turno.";
+            throw new InvalidActionException("El primer jugador no puede atacar en su primer turno.");
         }
         if (hasAttacked) {
-            return "Ya atacaste en este turno.";
+            throw new InvalidActionException("Ya atacaste en este turno.");
         }
+    }
+
+    // Revisa el ataque elegido
+    public void validateAttack(Player opponent, Attack attack) throws InvalidActionException {
+        validateCanAttack(opponent);
         if (attack == null || !activePokemon.getAttacks().contains(attack)) {
-            return "Ese ataque no es de tu Pokémon activo.";
+            throw new InvalidActionException("Ese ataque no es de tu Pokémon activo.");
         }
         if (activePokemon.getAttachedEnergy() < attack.getEnergyCost()) {
-            return activePokemon.getName() + " no tiene la energía necesaria para " + attack.getName() + ".";
+            throw new InvalidActionException(activePokemon.getName() + " no tiene la energía necesaria para "
+                    + attack.getName() + ".");
         }
-        return null;
     }
 
     // Calcula el daño que haría el ataque: daño base + 20 si el defensor es débil al tipo del ataque
@@ -334,10 +339,8 @@ public class Player {
         return damage;
     }
 
-    public boolean attackOpponent(Player opponent, Attack attack) {
-        if (getAttackError(opponent, attack) != null) {
-            return false;
-        }
+    public boolean attackOpponent(Player opponent, Attack attack) throws InvalidActionException {
+        validateAttack(opponent, attack);
         return performAttack(
                 opponent, attack.getBaseDamage(), attack.getEnergyCost(), attack.getEnergyType());
     }

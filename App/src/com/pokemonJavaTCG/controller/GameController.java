@@ -4,6 +4,7 @@ import com.pokemonJavaTCG.model.battlesystem.Deck;
 import com.pokemonJavaTCG.model.battlesystem.DeckFactory;
 import com.pokemonJavaTCG.model.battlesystem.Game;
 import com.pokemonJavaTCG.model.battlesystem.Hand;
+import com.pokemonJavaTCG.model.battlesystem.InvalidActionException;
 import com.pokemonJavaTCG.model.battlesystem.InvalidDeckException;
 import com.pokemonJavaTCG.model.battlesystem.Player;
 import com.pokemonJavaTCG.model.cards.AbstractCard;
@@ -228,25 +229,22 @@ public class GameController {
         Player current = game.getCurrentPlayer();
         Player opponent = game.getOpponentOf(current);
         PokemonCard attacker = current.getActivePokemon();
-        if (attacker == null) {
-            view.showError(current.getAttackError(opponent, null));
-            return false;
-        }
-
-        Attack attack = view.chooseAttack(attacker);
-        if (attack == null) {
-            return false;
-        }
-        String error = current.getAttackError(opponent, attack);
-        if (error != null) {
-            view.showError(error);
-            return false;
-        }
-
         PokemonCard defender = opponent.getActivePokemon();
-        int damage = current.getAttackDamage(opponent, attack);
+        Attack attack;
+        int damage;
         int pointsBefore = current.getPrizePoints();
-        current.attackOpponent(opponent, attack);
+        try {
+            current.validateCanAttack(opponent);
+            attack = view.chooseAttack(attacker);
+            if (attack == null) {
+                return false;
+            }
+            damage = current.getAttackDamage(opponent, attack);
+            current.attackOpponent(opponent, attack);
+        } catch (InvalidActionException e) {
+            view.showError(e.getMessage());
+            return false;
+        }
 
         // Armar resultado
         String result = attacker.getName() + " usó " + attack.getName() + " y le hizo " + damage
