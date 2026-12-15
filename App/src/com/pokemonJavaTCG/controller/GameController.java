@@ -119,13 +119,12 @@ public class GameController {
             return false;
         }
         Player current = game.getCurrentPlayer();
-        String error = current.getAttachEnergyError(pokemon);
-        if (error != null) {
-            view.showError(error);
+        try {
+            current.attachEnergy(pokemon);
+        } catch (InvalidActionException e) {
+            view.showError(e.getMessage());
             return false;
         }
-
-        current.attachEnergy(pokemon);
         view.showEvent(current.getName() + " adjunta una energía a " + pokemon.getName() + ".");
         view.showState(game);
         return true;
@@ -136,13 +135,12 @@ public class GameController {
             return false;
         }
         Player current = game.getCurrentPlayer();
-        String error = current.getPlaceOnBenchError(pokemon);
-        if (error != null) {
-            view.showError(error);
+        try {
+            current.placeOnBench(pokemon);
+        } catch (InvalidActionException e) {
+            view.showError(e.getMessage());
             return false;
         }
-
-        current.placeOnBench(pokemon);
         view.showEvent(current.getName() + " pone a " + pokemon.getName() + " en la banca.");
         view.showState(game);
         return true;
@@ -153,28 +151,25 @@ public class GameController {
             return false;
         }
         Player current = game.getCurrentPlayer();
-        String error = current.getPlayCardError(card);
-        if (error != null) {
-            view.showError(error);
-            return false;
-        }
+        try {
+            current.validatePlayCard(card);
 
-        // Misty pide objetivo
-        PokemonCard target = null;
-        if ("Misty".equals(card.getName())) {
-            ArrayList<PokemonCard> waterPokemon = getWaterPokemonInPlay(current);
-            if (waterPokemon.isEmpty()) {
-                view.showError("No tienes Pokémon de Agua en juego para usar Misty.");
-                return false;
+            // Misty pide objetivo
+            PokemonCard target = null;
+            if ("Misty".equals(card.getName())) {
+                ArrayList<PokemonCard> waterPokemon = getWaterPokemonInPlay(current);
+                if (waterPokemon.isEmpty()) {
+                    view.showError("No tienes Pokémon de Agua en juego para usar Misty.");
+                    return false;
+                }
+                target = view.choosePokemon("¿A qué Pokémon de Agua le das la energía?", waterPokemon, true);
+                if (target == null) {
+                    return false;
+                }
             }
-            target = view.choosePokemon("¿A qué Pokémon de Agua le das la energía?", waterPokemon, true);
-            if (target == null) {
-                return false;
-            }
-        }
-
-        if (!current.playPlayableCard(card, game, target)) {
-            view.showError(card.getName() + " no tuvo efecto en este momento.");
+            current.playPlayableCard(card, game, target);
+        } catch (InvalidActionException e) {
+            view.showError(e.getMessage());
             return false;
         }
         view.showEvent(current.getName() + " juega " + card.getName() + ".");
@@ -188,32 +183,19 @@ public class GameController {
         }
         Player current = game.getCurrentPlayer();
         PokemonCard active = current.getActivePokemon();
-        if (active == null || current.getBank().isEmpty()) {
-            view.showError(current.getRetreatError(null));
-            return false;
-        }
-
-        String error = current.getRetreatError(current.getBank().get(0));
-        if (error != null) {
-            view.showError(error);
-            return false;
-        }
-
-        PokemonCard replacement = view.choosePokemon("Selecciona el Pokémon de la banca que será el nuevo activo."
-                + "\n" + active.getName() + " volverá a tu mano; costo: "
-                + current.getActiveRetreatCost() + " energía(s).",
-                new ArrayList<>(current.getBank()), true);
-        if (replacement == null) {
-            return false;
-        }
-        error = current.getRetreatError(replacement);
-        if (error != null) {
-            view.showError(error);
-            return false;
-        }
-
-        if (!current.retreatActive(replacement)) {
-            view.showError("No se pudo retirar a " + active.getName() + ".");
+        PokemonCard replacement;
+        try {
+            current.validateCanRetreat();
+            replacement = view.choosePokemon("Selecciona el Pokémon de la banca que será el nuevo activo."
+                    + "\n" + active.getName() + " volverá a tu mano; costo: "
+                    + current.getActiveRetreatCost() + " energía(s).",
+                    new ArrayList<>(current.getBank()), true);
+            if (replacement == null) {
+                return false;
+            }
+            current.retreatActive(replacement);
+        } catch (InvalidActionException e) {
+            view.showError(e.getMessage());
             return false;
         }
         view.showEvent(current.getName() + " devuelve a " + active.getName() + " a su mano y "
@@ -284,13 +266,12 @@ public class GameController {
             view.showError("No tienes en la mano una evolución de " + target.getName() + ".");
             return false;
         }
-        String error = current.getEvolveError(evolution, target);
-        if (error != null) {
-            view.showError(error);
+        try {
+            current.evolvePokemon(evolution, target);
+        } catch (InvalidActionException e) {
+            view.showError(e.getMessage());
             return false;
         }
-
-        current.evolvePokemon(evolution, target);
         view.showEvent(target.getName() + " evolucionó a " + evolution.getName() + ".");
         view.showState(game);
         return true;
@@ -340,7 +321,11 @@ public class GameController {
             if (benchPokemon == null) {
                 break;
             }
-            player.placeOnBench(benchPokemon);
+            try {
+                player.placeOnBench(benchPokemon);
+            } catch (InvalidActionException e) {
+                view.showError(e.getMessage());
+            }
         }
     }
 
