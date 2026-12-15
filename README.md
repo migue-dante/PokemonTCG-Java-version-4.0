@@ -130,7 +130,8 @@ El modelo lanza las excepciones, `GameController` las atrapa y la vista (consola
 | `HashSet<String>` | `DeckFactory.createRandomDeck` | Evita procesar dos veces el mismo nombre de carta. `add` devuelve `false` si ya estaba, sin recorrer nada. |
 | `HashSet<PokemonCard>` | `Player.pokemonEligibleToEvolve` | Guarda qué Pokémon pueden evolucionar este turno. Preguntar `contains` es O(1) y no puede quedar un Pokémon repetido. |
 | `TreeSet<String>` | `ResourceManager` | Lista los fondos de batalla sin repetir y ya ordenados alfabéticamente para mostrarlos en la configuración. |
-| `ArrayList` | `Deck`, `Hand`, banca de `Player` | El orden importa y se accede por posición (elegir carta de la mano, Pokémon de la banca). Tamaño variable. |
+| `Queue<AbstractCard>` (`ArrayDeque`) | `Deck` | El mazo funciona como una cola FIFO: la primera carta es la siguiente que se roba. `poll()` la saca en O(1); con un `ArrayList`, `remove(0)` tenía que correr todas las demás cartas (O(n)). Para barajar se pasa a una lista temporal y se vuelve a llenar la cola. |
+| `ArrayList` | `Hand`, banca de `Player` | El orden importa y se accede por posición (elegir carta de la mano, Pokémon de la banca). Tamaño variable. |
 
 ## Cómo se juega
 
