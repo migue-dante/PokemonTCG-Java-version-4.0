@@ -1,8 +1,19 @@
 package com.pokemonJavaTCG.model.cards;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class ObjectCatalog {
+
+    private static final Map<String, Supplier<ObjectCard>> CARD_FACTORIES = new HashMap<>();
+
+    static {
+        CARD_FACTORIES.put("Pocion", ObjectCatalog::createPotion);
+        CARD_FACTORIES.put("Poke Ball", ObjectCatalog::createPokeBall);
+        CARD_FACTORIES.put("Turbo Velocidad", ObjectCatalog::createSpeedBoost);
+    }
 
     private ObjectCatalog() {
     }
@@ -28,15 +39,13 @@ public final class ObjectCatalog {
     }
 
     public static ObjectCard createCardByName(String cardName) {
-        if ("Pocion".equals(cardName)) {
-            return createPotion();
+        if (cardName == null) {
+            return null;
         }
-        if ("Poke Ball".equals(cardName)) {
-            return createPokeBall();
+        Supplier<ObjectCard> factory = CARD_FACTORIES.get(cardName);
+        if (factory == null) {
+            return null;
         }
-        if ("Turbo Velocidad".equals(cardName)) {
-            return createSpeedBoost();
-        }
-        return null;
+        return factory.get();
     }
 }

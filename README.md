@@ -127,6 +127,7 @@ El modelo lanza las excepciones, `GameController` las atrapa y la vista (consola
 
 | Estructura | Dónde se usó | Por qué |
 |---|---|---|
+| `HashMap<String, Supplier<...>>` | `PokemonCatalog`, `ObjectCatalog`, `TrainerCatalog` | Asocia el nombre de cada carta con su constructor para instanciar cartas en O(1) al armar mazos y cargar archivos de guardado, en lugar de recorrer cadenas de `if`/`switch` o listas. |
 | `HashMap<String, Integer>` | `Deck.validateDeck` | Cuenta las copias de cada carta por nombre en un solo recorrido. Buscar y sumar es O(1); con una lista habría que recorrerla por cada carta para contar. |
 | `HashSet<String>` | `DeckFactory.createRandomDeck` | Evita procesar dos veces el mismo nombre de carta. `add` devuelve `false` si ya estaba, sin recorrer nada. |
 | `HashSet<PokemonCard>` | `Player.pokemonEligibleToEvolve` | Guarda qué Pokémon pueden evolucionar este turno. Preguntar `contains` es O(1) y no puede quedar un Pokémon repetido. |

@@ -1,8 +1,18 @@
 package com.pokemonJavaTCG.model.cards;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class TrainerCatalog {
+
+    private static final Map<String, Supplier<TrainerCard>> CARD_FACTORIES = new HashMap<>();
+
+    static {
+        CARD_FACTORIES.put("Investigacion del Profesor", TrainerCatalog::createProfessorResearch);
+        CARD_FACTORIES.put("Misty", TrainerCatalog::createMisty);
+    }
 
     private TrainerCatalog() {
     }
@@ -23,12 +33,13 @@ public final class TrainerCatalog {
     }
 
     public static TrainerCard createCardByName(String cardName) {
-        if ("Investigacion del Profesor".equals(cardName)) {
-            return createProfessorResearch();
+        if (cardName == null) {
+            return null;
         }
-        if ("Misty".equals(cardName)) {
-            return createMisty();
+        Supplier<TrainerCard> factory = CARD_FACTORIES.get(cardName);
+        if (factory == null) {
+            return null;
         }
-        return null;
+        return factory.get();
     }
 }
