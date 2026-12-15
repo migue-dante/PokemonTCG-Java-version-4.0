@@ -1,81 +1,80 @@
-//carpetas
 package com.pokemonJavaTCG.model.battlesystem;
-//funciones de java
-import java.util.ArrayList; //listas
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
-//importes de clases
+import java.util.Queue;
+
 import com.pokemonJavaTCG.model.cards.AbstractCard;
 import com.pokemonJavaTCG.model.cards.PokemonCard;
 
 public class Deck {
 
-    private ArrayList<AbstractCard> cardsDeck;
+    private final Queue<AbstractCard> cardsDeck = new ArrayDeque<>();
 
-    // Constructors
     public Deck() {
-        this.cardsDeck = new ArrayList<>();
     }
 
-    public Deck(ArrayList<AbstractCard> cardsDeck) {
-        if (cardsDeck != null) {
-            this.cardsDeck = cardsDeck;
-        } else {
-            this.cardsDeck = new ArrayList<>();
+    public Deck(ArrayList<AbstractCard> cards) {
+        replaceCards(cards);
+    }
+
+    // Copia en orden de robo. La primera carta es la siguiente en salir.
+    public List<AbstractCard> getCards() {
+        return new ArrayList<>(cardsDeck);
+    }
+
+    public void setCards(ArrayList<AbstractCard> cards) {
+        replaceCards(cards);
+    }
+
+    public void initializeDeck(ArrayList<AbstractCard> cards) {
+        replaceCards(cards);
+    }
+
+    private void replaceCards(List<AbstractCard> cards) {
+        if (cards != null && cards.contains(null)) {
+            throw new IllegalArgumentException("El mazo contiene una carta nula.");
+        }
+        cardsDeck.clear();
+        if (cards != null) {
+            cardsDeck.addAll(cards);
         }
     }
 
-
-    // Getters and Setters
-    public ArrayList<AbstractCard> getCards() {
-        return cardsDeck;
-    }
-
-    public void setCards(ArrayList<AbstractCard> cardsDeck) {
-        this.cardsDeck = cardsDeck;
-    }
-
-    // Methods
-
-    public boolean isEmpty() {//revisa si el mazo esta vacio.
+    public boolean isEmpty() {
         return cardsDeck.isEmpty();
     }
 
-        public int size() { //devuelve el tamaño del mazo
+    public int size() {
         return cardsDeck.size();
     }
 
-
-    public void initializeDeck(ArrayList<AbstractCard> cardsDeck) { //iniciaza el mazo
-        this.cardsDeck = cardsDeck;
+    public void shuffle() {
+        List<AbstractCard> shuffled = getCards();
+        Collections.shuffle(shuffled);
+        replaceCards(shuffled);
     }
 
-    public void shuffle() { //baraja el mazo
-        Collections.shuffle(cardsDeck);
-    }
-
-    public AbstractCard drawCard() {//roba la carta superior del mazo
-        if (cardsDeck.isEmpty()) {
-            return null;
-        }
-        return cardsDeck.remove(0);
+    public AbstractCard drawCard() {
+        return cardsDeck.poll();
     }
 
     public PokemonCard drawBasicPokemon() {
-        for (int i = 0; i < cardsDeck.size(); i++) {
-            AbstractCard card = cardsDeck.get(i);
-            if (card instanceof PokemonCard) {
-                PokemonCard pokemon = (PokemonCard) card;
-                if (pokemon.isBasicPokemon()) {
-                    cardsDeck.remove(i);
-                    return pokemon;
-                }
+        Iterator<AbstractCard> iterator = cardsDeck.iterator();
+        while (iterator.hasNext()) {
+            AbstractCard card = iterator.next();
+            if (card instanceof PokemonCard pokemon && pokemon.isBasicPokemon()) {
+                iterator.remove();
+                return pokemon;
             }
         }
         return null;
     }
-
 
     public boolean validateDeck() {
         if (cardsDeck.size() != 20) {
@@ -86,10 +85,6 @@ public class Deck {
         int basicPokemonCount = 0;
 
         for (AbstractCard card : cardsDeck) {
-            if (card == null) {
-                return false;
-            }
-
             int copies = copiesByName.merge(card.getName(), 1, Integer::sum);
             if (copies > 2) {
                 return false;

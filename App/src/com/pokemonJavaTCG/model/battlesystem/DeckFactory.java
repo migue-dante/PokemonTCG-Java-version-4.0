@@ -19,11 +19,11 @@ public final class DeckFactory {
     }
 
     public static Deck createValidatedDeck(ArrayList<AbstractCard> cards) {
-        if (cards == null) {
+        if (cards == null || cards.contains(null)) {
             return null;
         }
 
-        Deck deck = new Deck(new ArrayList<>(cards));
+        Deck deck = new Deck(cards);
         if (!deck.validateDeck()) {
             return null;
         }
