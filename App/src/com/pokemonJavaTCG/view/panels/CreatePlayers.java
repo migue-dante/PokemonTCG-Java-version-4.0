@@ -145,6 +145,10 @@ public class CreatePlayers extends JPanel {
                 String nombreActual = CreatePlayers.this.txtNombre.getText().trim();
                 String deckActual = (String)CreatePlayers.this.cmbDeck.getSelectedItem();
                 if (ValidationUtil.isPlayerNameEntered(nombreActual, NAME_PLACEHOLDER) && CreatePlayers.this.cmbDeck.getSelectedIndex() != 0) {
+                    if (ValidationUtil.hasForbiddenChar(nombreActual)) {
+                        PlayerDialogs.showForbiddenChar(CreatePlayers.this);
+                        return;
+                    }
                     if (CreatePlayers.this.numeroJugador == 2 && nombreActual.equalsIgnoreCase(CreatePlayers.this.nombreP1)) {
                         PlayerDialogs.showDuplicatePlayerName(CreatePlayers.this);
                         return;

@@ -90,6 +90,8 @@ Ash;Moltres ex,Poke Ball,Pocion,Arcanine,...,Charizard;Fuego
 - Si el jugador vuelve a jugar, su línea se reemplaza (no se duplica).
 - Al cargar se valida el mazo: 20 cartas, máximo 2 copias por nombre y al menos 6 Pokémon básicos.
 
+> **Decisión de diseño:** como `;` separa los campos en los dos archivos, el juego no acepta nombres de jugador que tengan `;` (lo valida tanto la consola como la ventana). Así un nombre nunca puede partir una línea en más campos de los esperados y dañar el archivo. La `,` sí se permite en el nombre porque solo separa cartas, y el nombre va en su propio campo.
+
 ### `data/partida.txt`
 
 Cada línea empieza con una etiqueta. Las líneas de jugador llevan después el número del jugador (`1` o `2`).
@@ -120,7 +122,18 @@ Ejemplo completo en [`ejemplos/partida.txt`](ejemplos/partida.txt).
 
 El modelo lanza las excepciones, `GameController` las atrapa y la vista (consola o ventana) le muestra al usuario el mensaje. El juego no se cierra por un archivo inexistente o dañado.
 
+## Estructuras de datos
+
+| Estructura | Dónde se usó | Por qué |
+|---|---|---|
+| `HashMap<String, Integer>` | `Deck.validateDeck` | Cuenta las copias de cada carta por nombre en un solo recorrido. Buscar y sumar es O(1); con una lista habría que recorrerla por cada carta para contar. |
+| `HashSet<String>` | `DeckFactory.createRandomDeck` | Evita procesar dos veces el mismo nombre de carta. `add` devuelve `false` si ya estaba, sin recorrer nada. |
+| `HashSet<PokemonCard>` | `Player.pokemonEligibleToEvolve` | Guarda qué Pokémon pueden evolucionar este turno. Preguntar `contains` es O(1) y no puede quedar un Pokémon repetido. |
+| `TreeSet<String>` | `ResourceManager` | Lista los fondos de batalla sin repetir y ya ordenados alfabéticamente para mostrarlos en la configuración. |
+| `ArrayList` | `Deck`, `Hand`, banca de `Player` | El orden importa y se accede por posición (elegir carta de la mano, Pokémon de la banca). Tamaño variable. |
+
 ## Cómo se juega
+
 
 ### Objetivo
 
