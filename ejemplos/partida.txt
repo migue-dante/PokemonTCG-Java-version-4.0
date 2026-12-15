@@ -4,14 +4,14 @@ POINTS;0;0
 NAME;1;Ash
 DECKTYPE;1;Fuego
 ENERGY;1;1
-FLAGS;1;false;false
+FLAGS;1;false;false;false;1
 HAND;1;Charmeleon,Charizard,Charmeleon,Investigacion del Profesor,Arcanine
 DECK;1;Charmander,Charizard,Growlithe,Pocion,Pocion,Poke Ball,Arcanine,Charmander,Investigacion del Profesor,Moltres ex,Turbo Velocidad,Moltres ex,Turbo Velocidad,Poke Ball
-ACTIVE;1;Growlithe;70;0
+ACTIVE;1;Growlithe;70;0;false
 NAME;2;Gary
 DECKTYPE;2;Agua
 ENERGY;2;0
-FLAGS;2;false;false
+FLAGS;2;false;false;false;0
 HAND;2;Gyarados,Wartortle,Golduck,Misty
 DECK;2;Misty,Blastoise,Articuno ex,Psyduck,Squirtle,Articuno ex,Blastoise,Wartortle,Psyduck,Golduck,Poke Ball,Magikarp,Squirtle,Gyarados,Poke Ball
-ACTIVE;2;Magikarp;30;0
+ACTIVE;2;Magikarp;30;0;false
