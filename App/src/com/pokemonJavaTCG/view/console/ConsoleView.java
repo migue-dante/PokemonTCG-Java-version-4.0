@@ -73,6 +73,9 @@ public class ConsoleView implements GameView {
             firstName = scanner.nextLine().trim();
             if (!ValidationUtil.hasText(firstName)) {
                 System.out.println("El nombre no puede estar vacio.");
+            } else if (ValidationUtil.hasForbiddenChar(firstName)) {
+                System.out.println("El nombre no puede tener el caracter ;");
+                firstName = "";
             }
         }
 
@@ -86,6 +89,9 @@ public class ConsoleView implements GameView {
             secondName = scanner.nextLine().trim();
             if (!ValidationUtil.hasText(secondName)) {
                 System.out.println("El nombre no puede estar vacio.");
+            } else if (ValidationUtil.hasForbiddenChar(secondName)) {
+                System.out.println("El nombre no puede tener el caracter ;");
+                secondName = "";
             } else if (secondName.equalsIgnoreCase(firstName)) {
                 System.out.println("Ese nombre ya lo usa el jugador 1. Elige otro nombre.");
                 secondName = "";

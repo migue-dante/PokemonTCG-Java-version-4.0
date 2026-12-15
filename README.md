@@ -90,6 +90,8 @@ Ash;Moltres ex,Poke Ball,Pocion,Arcanine,...,Charizard;Fuego
 - Si el jugador vuelve a jugar, su línea se reemplaza (no se duplica).
 - Al cargar se valida el mazo: 20 cartas, máximo 2 copias por nombre y al menos 6 Pokémon básicos.
 
+> **Decisión de diseño:** como `;` separa los campos en los dos archivos, el juego no acepta nombres de jugador que tengan `;` (lo valida tanto la consola como la ventana). Así un nombre nunca puede partir una línea en más campos de los esperados y dañar el archivo. La `,` sí se permite en el nombre porque solo separa cartas, y el nombre va en su propio campo.
+
 ### `data/partida.txt`
 
 Cada línea empieza con una etiqueta. Las líneas de jugador llevan después el número del jugador (`1` o `2`).
