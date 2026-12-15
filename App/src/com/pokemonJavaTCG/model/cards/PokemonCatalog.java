@@ -1,8 +1,41 @@
 package com.pokemonJavaTCG.model.cards;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class PokemonCatalog {
+
+    private static final Map<String, Supplier<PokemonCard>> CARD_FACTORIES = new HashMap<>();
+
+    static {
+        CARD_FACTORIES.put("Pikachu", PokemonCatalog::createPikachu);
+        CARD_FACTORIES.put("Raichu", PokemonCatalog::createRaichu);
+        CARD_FACTORIES.put("Charmander", PokemonCatalog::createCharmander);
+        CARD_FACTORIES.put("Charmeleon", PokemonCatalog::createCharmeleon);
+        CARD_FACTORIES.put("Charizard", PokemonCatalog::createCharizard);
+        CARD_FACTORIES.put("Squirtle", PokemonCatalog::createSquirtle);
+        CARD_FACTORIES.put("Wartortle", PokemonCatalog::createWartortle);
+        CARD_FACTORIES.put("Blastoise", PokemonCatalog::createBlastoise);
+        CARD_FACTORIES.put("Jigglypuff", PokemonCatalog::createJigglypuff);
+        CARD_FACTORIES.put("Wigglytuff", PokemonCatalog::createWigglytuff);
+        CARD_FACTORIES.put("Magikarp", PokemonCatalog::createMagikarp);
+        CARD_FACTORIES.put("Gyarados", PokemonCatalog::createGyarados);
+        CARD_FACTORIES.put("Snorlax", PokemonCatalog::createSnorlax);
+        CARD_FACTORIES.put("Mewtwo ex", PokemonCatalog::createMewtwoEx);
+        CARD_FACTORIES.put("Zapdos ex", PokemonCatalog::createZapdosEx);
+        CARD_FACTORIES.put("Moltres ex", PokemonCatalog::createMoltresEx);
+        CARD_FACTORIES.put("Articuno ex", PokemonCatalog::createArticunoEx);
+        CARD_FACTORIES.put("Growlithe", PokemonCatalog::createGrowlithe);
+        CARD_FACTORIES.put("Arcanine", PokemonCatalog::createArcanine);
+        CARD_FACTORIES.put("Psyduck", PokemonCatalog::createPsyduck);
+        CARD_FACTORIES.put("Golduck", PokemonCatalog::createGolduck);
+        CARD_FACTORIES.put("Electabuzz", PokemonCatalog::createElectabuzz);
+        CARD_FACTORIES.put("Gastly", PokemonCatalog::createGastly);
+        CARD_FACTORIES.put("Haunter", PokemonCatalog::createHaunter);
+        CARD_FACTORIES.put("Gengar", PokemonCatalog::createGengar);
+    }
 
     private PokemonCatalog() {
     }
@@ -11,62 +44,11 @@ public final class PokemonCatalog {
         if (cardName == null) {
             return null;
         }
-
-        // El patron Factory centraliza la seleccion de la clase concreta por nombre.
-        switch (cardName) {
-            case "Pikachu":
-                return createPikachu();
-            case "Raichu":
-                return createRaichu();
-            case "Charmander":
-                return createCharmander();
-            case "Charmeleon":
-                return createCharmeleon();
-            case "Charizard":
-                return createCharizard();
-            case "Squirtle":
-                return createSquirtle();
-            case "Wartortle":
-                return createWartortle();
-            case "Blastoise":
-                return createBlastoise();
-            case "Jigglypuff":
-                return createJigglypuff();
-            case "Wigglytuff":
-                return createWigglytuff();
-            case "Magikarp":
-                return createMagikarp();
-            case "Gyarados":
-                return createGyarados();
-            case "Snorlax":
-                return createSnorlax();
-            case "Mewtwo ex":
-                return createMewtwoEx();
-            case "Zapdos ex":
-                return createZapdosEx();
-            case "Moltres ex":
-                return createMoltresEx();
-            case "Articuno ex":
-                return createArticunoEx();
-            case "Growlithe":
-                return createGrowlithe();
-            case "Arcanine":
-                return createArcanine();
-            case "Psyduck":
-                return createPsyduck();
-            case "Golduck":
-                return createGolduck();
-            case "Electabuzz":
-                return createElectabuzz();
-            case "Gastly":
-                return createGastly();
-            case "Haunter":
-                return createHaunter();
-            case "Gengar":
-                return createGengar();
-            default:
-                return null;
+        Supplier<PokemonCard> factory = CARD_FACTORIES.get(cardName);
+        if (factory == null) {
+            return null;
         }
+        return factory.get();
     }
 
     public static PokemonCard createPikachu() {
