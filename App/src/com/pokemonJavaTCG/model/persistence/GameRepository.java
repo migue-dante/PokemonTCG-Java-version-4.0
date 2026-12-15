@@ -24,7 +24,7 @@ public class GameRepository {
 
     private static final Set<String> VALID_DECK_TYPES = Set.of("Fuego", "Agua", "Eléctrico", "Psíquico");
     private static final Set<String> VALID_TAGS = Set.of(
-            "TURN", "CURRENT", "POINTS", "NAME", "DECKTYPE", "ENERGY", "FLAGS", "HAND", "DECK", "ACTIVE", "BENCH");
+            "TURN", "CURRENT", "POINTS", "NAME", "DECKTYPE", "ENERGY", "FLAGS", "HAND", "DECK", "DISCARD", "ACTIVE", "BENCH");
 
     private final String filePath;
 
@@ -69,6 +69,7 @@ public class GameRepository {
                 + ";" + player.isActiveRetreatCostReduced() + ";" + player.getTurnsStarted());
         lines.add("HAND;" + number + ";" + joinNames(player.getHand().getCards()));
         lines.add("DECK;" + number + ";" + joinNames(player.getDeck().getCards()));
+        lines.add("DISCARD;" + number + ";" + joinNames(player.getDiscardPile()));
         if (player.getActivePokemon() != null) {
             lines.add("ACTIVE;" + number + ";" + pokemonData(player, player.getActivePokemon()));
         }
@@ -184,6 +185,7 @@ public class GameRepository {
         byte turnsStarted = 0;
         ArrayList<AbstractCard> hand = new ArrayList<>();
         ArrayList<AbstractCard> deck = new ArrayList<>();
+        ArrayList<AbstractCard> discard = new ArrayList<>();
         PokemonCard active = null;
         ArrayList<PokemonCard> bench = new ArrayList<>();
         List<PokemonCard> eligibleToEvolve = new ArrayList<>();
@@ -228,6 +230,10 @@ public class GameRepository {
                     checkLength(parts, 3);
                     deck = makeCards(parts[2]);
                     break;
+                case "DISCARD":
+                    checkLength(parts, 3);
+                    discard = makeCards(parts[2]);
+                    break;
                 case "ACTIVE":
                     if (active != null) {
                         throw new CorruptFileException("Jugador " + number + " tiene mas de un pokemon activo");
@@ -260,6 +266,7 @@ public class GameRepository {
         player.setActiveRetreatCostReduced(retreatReduced);
         player.setTurnsStarted(turnsStarted);
         player.setDeckType(deckType);
+        player.setDiscardPile(discard);
         for (PokemonCard eligible : eligibleToEvolve) {
             player.markEligibleToEvolve(eligible);
         }

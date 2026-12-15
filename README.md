@@ -107,6 +107,7 @@ Cada línea empieza con una etiqueta. Las líneas de jugador llevan después el 
 | `FLAGS` | `FLAGS;n;yaAtacó;yaJugóSoporte;retiroReducido;turnosIniciados` | Estado del turno (`true`/`false`), reducción de Turbo Velocidad y turnos iniciados |
 | `HAND` | `HAND;n;carta,carta,...` | Mano (puede quedar vacía) |
 | `DECK` | `DECK;n;carta,carta,...` | Mazo en orden; la primera es la que se roba |
+| `DISCARD` | `DISCARD;n;carta,carta,...` | Pila de descarte (tope primero; puede quedar vacía) |
 | `ACTIVE` | `ACTIVE;n;nombre;vida;energía;puedeEvolucionar` | Pokémon activo con vida actual, energía adjunta y si puede evolucionar este turno |
 | `BENCH` | `BENCH;n;nombre;vida;energía;puedeEvolucionar` | Un Pokémon de la banca por línea (máximo 2) |
 
@@ -133,6 +134,7 @@ El modelo lanza las excepciones, `GameController` las atrapa y la vista (consola
 | `HashSet<PokemonCard>` | `Player.pokemonEligibleToEvolve` | Guarda qué Pokémon pueden evolucionar este turno. Preguntar `contains` es O(1) y no puede quedar un Pokémon repetido. |
 | `TreeSet<String>` | `ResourceManager` | Lista los fondos de batalla sin repetir y ya ordenados alfabéticamente para mostrarlos en la configuración. |
 | `Queue<AbstractCard>` (`ArrayDeque`) | `Deck` | El mazo funciona como una cola FIFO: la primera carta es la siguiente que se roba. `poll()` la saca en O(1); con un `ArrayList`, `remove(0)` tenía que correr todas las demás cartas (O(n)). Para barajar se pasa a una lista temporal y se vuelve a llenar la cola. |
+| `Deque<AbstractCard>` (`ArrayDeque` como pila LIFO) | `Player.discardPile` | La pila de descarte recibe cartas jugadas, descartadas y Pokémon derrotados en orden LIFO: `push()` apila en el tope y `peek()` consulta la última carta descartada en O(1). |
 | `ArrayList` | `Hand`, banca de `Player` | El orden importa y se accede por posición (elegir carta de la mano, Pokémon de la banca). Tamaño variable. |
 
 ## Cómo se juega
