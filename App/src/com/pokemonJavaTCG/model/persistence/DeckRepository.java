@@ -9,8 +9,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 public class DeckRepository {
+
+    private static final Set<String> VALID_ENERGIES = Set.of("Fuego", "Agua", "Eléctrico", "Psíquico");
 
     private final String filePath;
 
@@ -42,7 +45,7 @@ public class DeckRepository {
     private String[] findLine(String username) throws CorruptFileException {
         for (String line : readLines()) {
             String[] parts = line.split(";", -1);
-            if (parts.length != 3) {
+            if (parts.length != 3 || parts[0].isBlank() || !VALID_ENERGIES.contains(parts[2])) {
                 throw new CorruptFileException("Linea de mazo invalida: " + line);
             }
             if (parts[0].equals(username)) {
@@ -83,7 +86,7 @@ public class DeckRepository {
         boolean replaced = false;
         for (int i = 0; i < lines.size(); i++) {
             String[] parts = lines.get(i).split(";", -1);
-            if (parts.length != 3) {
+            if (parts.length != 3 || parts[0].isBlank() || !VALID_ENERGIES.contains(parts[2])) {
                 throw new CorruptFileException("Linea de mazo invalida: " + lines.get(i));
             }
             if (parts[0].equals(username)) {

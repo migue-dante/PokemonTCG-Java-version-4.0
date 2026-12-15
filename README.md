@@ -12,6 +12,25 @@ Este proyecto continúa el [Mini Proyecto 1](https://github.com/Herreron/Pokemon
 - Miguel Marín
 - Juan Camilo Bolaños Riascos
 
+## Arquitectura MVC
+
+El proyecto separa estrictamente la presentación de la lógica de negocio y la persistencia bajo el patrón **Modelo–Vista–Controlador**:
+
+```mermaid
+flowchart LR
+    App["App (main)"] -->|instancia| View["GameView (ConsoleView / GuiView)"]
+    App -->|inyecta vista| Controller["GameController"]
+    View -->|eventos del usuario| Controller
+    Controller -->|actualiza estado / mensajes| View
+    Controller -->|reglas y acciones| Model["Modelo (Game, Player, Deck, Hand, Cards)"]
+    Controller -->|guardar / cargar| Persistence["Persistencia (GameRepository, DeckRepository)"]
+    Persistence -->|lee / escribe .txt y .csv| Files[("data/")]
+```
+
+- **Modelo (`model.battlesystem`, `model.cards`, `model.persistence`):** contiene las reglas, cartas, estructuras de datos, excepciones propias y repositorios de texto. No importa `javax.swing`, `java.awt` ni usa `System.out` o `Scanner`.
+- **Vista (`view`, `view.console`, `view.panels`, `view.dialogs`, `view.components`):** ambas vistas (`ConsoleView` y `GuiView`) implementan la interfaz común `GameView`. Ninguna modifica el modelo directamente ni lee/escribe archivos de guardado.
+- **Controlador (`controller.GameController`):** único intermediario que recibe intenciones de `GameView`, invoca al modelo/persistencia, atrapa las excepciones propias y ordena refrescar la vista.
+
 ## Captura del tablero
 
 ![Tablero de juego](capturas/tablero.png)

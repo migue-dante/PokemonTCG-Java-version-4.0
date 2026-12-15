@@ -421,14 +421,14 @@ public class ConsoleView implements GameView {
         System.out.println("\n");
         showPlayerField("RIVAL", opponent);
         showPlayerField("TU CAMPO", current);
-        System.out.println("Punto de: " + current.getName() + ": " + current.getPrizePoints() + "/3");
         System.out.println("Energia disponible: " + current.getAvailableEnergy());
         showCurrentHand(current);
     }
 
     private void showPlayerField(String label, Player player) {
         System.out.println("\n--- " + label + " (" + player.getName() + ") ---");
-        System.out.println("Puntos de: " + player.getName() + ": " + player.getPrizePoints() + "/3");
+        System.out.println("Puntos: " + player.getPrizePoints() + "/3 | Mazo: "
+                + player.getDeck().size() + " cartas | Descarte: " + player.getDiscardPileSize() + " cartas");
         PokemonCard activePokemon = player.getActivePokemon();
         if (activePokemon == null) {
             System.out.println("[Activo] ninguno");
