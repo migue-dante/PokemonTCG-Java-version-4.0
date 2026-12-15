@@ -116,7 +116,7 @@ Ejemplo completo en [`ejemplos/partida.txt`](ejemplos/partida.txt).
 
 | Excepción | Dónde se lanza | Cuándo |
 |---|---|---|
-| `CorruptFileException` | `GameRepository`, `DeckRepository`, `User` | El archivo no se puede leer o una línea está mal formada (faltan campos, un número no es número, carta desconocida, vida inválida). |
+| `CorruptFileException` | `GameRepository`, `DeckRepository` | El archivo no se puede leer o una línea está mal formada (faltan campos, un número no es número, carta desconocida, vida inválida). |
 | `SaveGameNotFoundException` | `GameRepository.loadGame` | Se intenta cargar y no existe `data/partida.txt`. |
 | `InvalidDeckException` | `DeckFactory.createDeckFromNames` | El mazo guardado no existe o no cumple las reglas (20 cartas, máx. 2 copias, 6 básicos). |
 | `InvalidActionException` | `Player` (`validateCanAttack`, `validateAttack`, `validateCanRetreat`, `validateRetreat`, `validateEvolve`, `validatePlayCard`, `validatePlaceOnBench`, `validateAttachEnergy`) | El jugador intenta una acción que no está permitida en su turno: atacar dos veces o sin energía, retirar sin banca, evolucionar en el primer turno, poner una evolución en la banca, adjuntar dos energías, etc. |
